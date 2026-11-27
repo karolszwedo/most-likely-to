@@ -205,10 +205,10 @@ Brak: bez bazy, bez serwera gry, bez nowych tekstów.
 
 #### Automated
 
-- [ ] 2.1 CI zielone na PR: `ci`, `smoke`, `db`, `e2e`
-- [ ] 2.2 Workers Builds i CI na `main` zielone po scaleniu
+- [x] 2.1 CI zielone na PR: `ci`, `smoke`, `db`, `e2e` — ac401d2
+- [x] 2.2 Workers Builds i CI na `main` zielone po scaleniu — 9513199 (PR #99 scalony 2026-11-27, Workers Builds `success`)
 
 #### Manual
 
-- [ ] 2.3 Smoke na produkcji zielony (za zgodą, jeden przebieg)
+- [x] 2.3 Smoke na produkcji zielony (za zgodą, jeden przebieg) — 9513199 (smoke prod 157/157)
 - [ ] 2.4 Przy grze, na telefonie z czytnikiem: po usunięciu gracza host przełącza język, a czytnik nie czyta drugi raz „link się zmienił”; nowa wiadomość czatu po przełączeniu jest czytana
