@@ -22,10 +22,11 @@ import { messages } from "@/lib/i18n";
 // (overflow-hidden), and shows no real room or player and sends nothing. -z-10 puts it under the page's content and
 // above the body's background, which the browser paints on the canvas (html has none of its own); the header and the
 // page's columns have no background of their own here, so it shows between them.
+// data-start-frame: the e2e spec's way in (tests/e2e/start-screens.spec.ts), as no role reaches what is hidden.
 const t = messages(Astro.locals.lang).start;
 ---
 
-<div aria-hidden="true" class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+<div aria-hidden="true" data-start-frame="backdrop" class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
   <div class="lg:hidden">
     {PHONE_MARKS.map((mark) => (
       <span class:list={[MARK, mark]}>?</span>

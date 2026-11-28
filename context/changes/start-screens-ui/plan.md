@@ -517,32 +517,32 @@ Bez migracji i bez zmian bazy. Wycofanie to revert PR.
 
 #### Automated
 
-- [x] 2.1 Lint przechodzi (literały, polskie litery, kontrast): `npm run lint`
-- [x] 2.2 Typy i słowniki przechodzą: `npx astro check`
-- [x] 2.3 Testy jednostkowe przechodzą, w tym te same klucze PL/EN: `npm test`
-- [x] 2.4 Build przechodzi, a przykładowe pytania nie są trafieniem kontroli bazy: `npm run build`
+- [x] 2.1 Lint przechodzi (literały, polskie litery, kontrast): `npm run lint` — b1ae48d
+- [x] 2.2 Typy i słowniki przechodzą: `npx astro check` — b1ae48d
+- [x] 2.3 Testy jednostkowe przechodzą, w tym te same klucze PL/EN: `npm test` — b1ae48d
+- [x] 2.4 Build przechodzi, a przykładowe pytania nie są trafieniem kontroli bazy: `npm run build` — b1ae48d
 
 #### Manual
 
-- [x] 2.5 Zrzuty dla Karola pokazują R3 i P1 na czterech ekranach, a Karol akceptuje wygląd i tempo albo zgłasza poprawki
-- [x] 2.6 Przy 1024–1279 px karta się nie pokazuje, a pytajniki i emotki nie wchodzą na kolumnę 512 px
-- [x] 2.7 Przy wyłączonym ruchu w systemie wszystko stoi: jedna karta z zaznaczeniem, jeden dymek, bez emotek
-- [x] 2.8 Formularze działają, a kliknięcie w miejsce tła nie trafia w tło
-- [x] 2.9 Ekran czekania `/j/` i komunikaty linku nie mają ani logo, ani tła
+- [x] 2.5 Zrzuty dla Karola pokazują R3 i P1 na czterech ekranach, a Karol akceptuje wygląd i tempo albo zgłasza poprawki — b1ae48d
+- [x] 2.6 Przy 1024–1279 px karta się nie pokazuje, a pytajniki i emotki nie wchodzą na kolumnę 512 px — b1ae48d
+- [x] 2.7 Przy wyłączonym ruchu w systemie wszystko stoi: jedna karta z zaznaczeniem, jeden dymek, bez emotek — b1ae48d
+- [x] 2.8 Formularze działają, a kliknięcie w miejsce tła nie trafia w tło — b1ae48d
+- [x] 2.9 Ekran czekania `/j/` i komunikaty linku nie mają ani logo, ani tła — b1ae48d
 
 ### Phase 3: Testy, reguła i zrzuty
 
 #### Automated
 
-- [ ] 3.1 Lint przechodzi: `npm run lint`
-- [ ] 3.2 Typy przechodzą: `npx astro check`
-- [ ] 3.3 Testy jednostkowe przechodzą: `npm test`
-- [ ] 3.4 Build przechodzi: `npm run build`
-- [ ] 3.5 Lista testów e2e zawiera nowy spec w projektach `chromium` i `phone`: `npx playwright test --list`
+- [x] 3.1 Lint przechodzi: `npm run lint`
+- [x] 3.2 Typy przechodzą: `npx astro check`
+- [x] 3.3 Testy jednostkowe przechodzą: `npm test`
+- [x] 3.4 Build przechodzi: `npm run build`
+- [x] 3.5 Lista testów e2e zawiera nowy spec w projektach `chromium` i `phone`: `npx playwright test --list`
 - [ ] 3.6 Próbny alarm: z usuniętym `motion-safe:` nowy test jest czerwony w CI, po revercie zielony
 - [ ] 3.7 CI na PR jest zielone (`ci`, `smoke`, `db`, `e2e`)
 
 #### Manual
 
-- [ ] 3.8 Karol akceptuje zrzuty czterech ekranów po polsku i po angielsku
+- [x] 3.8 Karol akceptuje zrzuty czterech ekranów po polsku i po angielsku
 - [ ] 3.9 Po scaleniu i wdrożeniu Karol widzi logo i tło na `/` i `/auth/signin` na produkcji na laptopie i telefonie

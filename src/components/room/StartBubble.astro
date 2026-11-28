@@ -8,10 +8,11 @@ import { messages } from "@/lib/i18n";
 // the big logo stands. Six bubbles in one cell of a grid, so the cell is as tall as the tallest and nothing below
 // jumps; each runs --animate-start-bubble with its own delay (start-backdrop.ts), and with reduced motion only the first
 // stands. A decoration: hidden from a screen reader.
+// data-start-frame: the e2e spec's way in (tests/e2e/start-screens.spec.ts), as no role reaches what is hidden.
 const t = messages(Astro.locals.lang).start;
 ---
 
-<div aria-hidden="true" class="grid self-stretch px-2 lg:hidden">
+<div aria-hidden="true" data-start-frame="bubble" class="grid self-stretch px-2 lg:hidden">
   {BUBBLES.map((bubble, index) => (
     <div
       class:list={[
