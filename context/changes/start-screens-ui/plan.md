@@ -534,15 +534,15 @@ Bez migracji i bez zmian bazy. Wycofanie to revert PR.
 
 #### Automated
 
-- [x] 3.1 Lint przechodzi: `npm run lint`
-- [x] 3.2 Typy przechodzą: `npx astro check`
-- [x] 3.3 Testy jednostkowe przechodzą: `npm test`
-- [x] 3.4 Build przechodzi: `npm run build`
-- [x] 3.5 Lista testów e2e zawiera nowy spec w projektach `chromium` i `phone`: `npx playwright test --list`
+- [x] 3.1 Lint przechodzi: `npm run lint` — 6d18f2f
+- [x] 3.2 Typy przechodzą: `npx astro check` — 6d18f2f
+- [x] 3.3 Testy jednostkowe przechodzą: `npm test` — 6d18f2f
+- [x] 3.4 Build przechodzi: `npm run build` — 6d18f2f
+- [x] 3.5 Lista testów e2e zawiera nowy spec w projektach `chromium` i `phone`: `npx playwright test --list` — 6d18f2f
 - [ ] 3.6 Próbny alarm: z usuniętym `motion-safe:` nowy test jest czerwony w CI, po revercie zielony
 - [ ] 3.7 CI na PR jest zielone (`ci`, `smoke`, `db`, `e2e`)
 
 #### Manual
 
-- [x] 3.8 Karol akceptuje zrzuty czterech ekranów po polsku i po angielsku
+- [x] 3.8 Karol akceptuje zrzuty czterech ekranów po polsku i po angielsku — 6d18f2f
 - [ ] 3.9 Po scaleniu i wdrożeniu Karol widzi logo i tło na `/` i `/auth/signin` na produkcji na laptopie i telefonie
