@@ -10,6 +10,8 @@ import HostGamesLink from "@/components/room/HostGamesLink.astro";
 import Landing from "@/components/room/Landing.astro";
 import NewGameForm from "@/components/room/NewGameForm";
 import RoomCard from "@/components/room/RoomCard.astro";
+import StartBackdrop from "@/components/room/StartBackdrop.astro";
+import StartBubble from "@/components/room/StartBubble.astro";
 import { homeScreenPlatform } from "@/lib/home-screen";
 import { htmlLang, messages } from "@/lib/i18n";
 import { categoryChoices } from "@/lib/rounds/draw";
@@ -59,6 +61,7 @@ const next = Astro.url.pathname + Astro.url.search;
   <>
     {screen === "home" && (
       <Layout lang={lang}>
+        <StartBackdrop />
         <AppHeader signedIn={false} logo switchPreview={{}} />
         <main class="mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-8">
           <Landing>{platform && <HomeScreenHint platform={platform} />}</Landing>
@@ -67,6 +70,7 @@ const next = Astro.url.pathname + Astro.url.search;
     )}
     {screen === "new" && (
       <Layout lang={lang} title={t.pages.titles.newGame}>
+        <StartBackdrop />
         <AppHeader signedIn logo switchPreview={{}} />
         <main class="mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-8">
           <GameLogo />
@@ -75,11 +79,13 @@ const next = Astro.url.pathname + Astro.url.search;
           </RoomCard>
           <HostGamesLink />
           {platform && <HomeScreenHint platform={platform} />}
+          <StartBubble />
         </main>
       </Layout>
     )}
     {screen === "signin" && (
       <Layout lang={lang} title={t.pages.titles.signIn}>
+        <StartBackdrop />
         <div class="absolute top-3 right-4">
           <HeaderActions signedIn={false} place={null} next={next} preview={{}} lang={lang} client:load />
         </div>
@@ -88,6 +94,7 @@ const next = Astro.url.pathname + Astro.url.search;
           <SignInCard>
             <SignInForm preview={{ idPrefix: "start-signin" }} lang={lang} client:load />
           </SignInCard>
+          <StartBubble />
         </main>
       </Layout>
     )}

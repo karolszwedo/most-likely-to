@@ -12,6 +12,7 @@ import { pages } from "@/lib/i18n/en/pages";
 import { room } from "@/lib/i18n/en/room";
 import { roomErrors } from "@/lib/i18n/en/room-errors";
 import { round } from "@/lib/i18n/en/round";
+import { start } from "@/lib/i18n/en/start";
 
 // The English dictionary (S-27, english-version, phase 5), module for module as the Polish one (src/lib/i18n/pl/, whose
 // comments say where each text stands). Its type is the Polish one's, so a key it lacks fails `npx astro check`.
@@ -37,4 +38,5 @@ export const en: Messages = {
   announce,
   colors,
   emotes,
+  start,
 };

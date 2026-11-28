@@ -11,6 +11,7 @@ import { pages } from "@/lib/i18n/pl/pages";
 import { room } from "@/lib/i18n/pl/room";
 import { roomErrors } from "@/lib/i18n/pl/room-errors";
 import { round } from "@/lib/i18n/pl/round";
+import { start } from "@/lib/i18n/pl/start";
 
 // The Polish dictionary, the pattern of the type Messages (src/lib/i18n/index.ts). One module per group of screens:
 // - common: words and sentences more than one screen shares (a count of players, the question's sentence, dates);
@@ -21,7 +22,8 @@ import { round } from "@/lib/i18n/pl/round";
 // - link: the link's page /j/ (join form, waiting, its messages, the link's card on Discord);
 // - auth: the sign-in screen; pages: page titles, the layout's banner, the config warnings;
 // - roomErrors, authErrors: an error code's text; announce: the screen reader's sentences; colors: the players'
-//   colours' names; emotes: the emotes' names.
+//   colours' names; emotes: the emotes' names;
+// - start: the start screens' backdrop and the phone's bubble (the sample card's label, questions and nicks).
 export const pl = {
   common,
   room,
@@ -36,4 +38,5 @@ export const pl = {
   announce,
   colors,
   emotes,
+  start,
 };

@@ -501,34 +501,34 @@ Bez migracji i bez zmian bazy. Wycofanie to revert PR.
 
 #### Automated
 
-- [x] 1.1 Lint przechodzi (literały, polskie litery, kontrast): `npm run lint`
-- [x] 1.2 Typy i słowniki przechodzą: `npx astro check`
-- [x] 1.3 Testy jednostkowe przechodzą: `npm test`
-- [x] 1.4 Build przechodzi, z kontrolą pytań w `dist/client` i fontów: `npm run build`
+- [x] 1.1 Lint przechodzi (literały, polskie litery, kontrast): `npm run lint` — 422bf4c
+- [x] 1.2 Typy i słowniki przechodzą: `npx astro check` — 422bf4c
+- [x] 1.3 Testy jednostkowe przechodzą: `npm test` — 422bf4c
+- [x] 1.4 Build przechodzi, z kontrolą pytań w `dist/client` i fontów: `npm run build` — 422bf4c
 
 #### Manual
 
-- [x] 1.5 Zrzuty dla Karola pokazują logo na czterech ekranach w dwóch wariantach wielkości, a Karol wybiera jeden
-- [x] 1.6 Pasek na `/` i na `/j/` przy pierwszej wizycie nie ma napisu, a na ekranie czekania `/j/` i na `/gry` napis zostaje
-- [x] 1.7 `?lang=xx` na `/dev/start-window` i `/dev/link-window` nie pokazuje tekstu bez `⟦…⟧`, a `?lang=en` mieści się w układzie
-- [x] 1.8 Przy wyłączonym ruchu w systemie logo stoi
+- [x] 1.5 Zrzuty dla Karola pokazują logo na czterech ekranach w dwóch wariantach wielkości, a Karol wybiera jeden — 422bf4c
+- [x] 1.6 Pasek na `/` i na `/j/` przy pierwszej wizycie nie ma napisu, a na ekranie czekania `/j/` i na `/gry` napis zostaje — 422bf4c
+- [x] 1.7 `?lang=xx` na `/dev/start-window` i `/dev/link-window` nie pokazuje tekstu bez `⟦…⟧`, a `?lang=en` mieści się w układzie — 422bf4c
+- [x] 1.8 Przy wyłączonym ruchu w systemie logo stoi — 422bf4c
 
 ### Phase 2: Żywe tło
 
 #### Automated
 
-- [ ] 2.1 Lint przechodzi (literały, polskie litery, kontrast): `npm run lint`
-- [ ] 2.2 Typy i słowniki przechodzą: `npx astro check`
-- [ ] 2.3 Testy jednostkowe przechodzą, w tym te same klucze PL/EN: `npm test`
-- [ ] 2.4 Build przechodzi, a przykładowe pytania nie są trafieniem kontroli bazy: `npm run build`
+- [x] 2.1 Lint przechodzi (literały, polskie litery, kontrast): `npm run lint`
+- [x] 2.2 Typy i słowniki przechodzą: `npx astro check`
+- [x] 2.3 Testy jednostkowe przechodzą, w tym te same klucze PL/EN: `npm test`
+- [x] 2.4 Build przechodzi, a przykładowe pytania nie są trafieniem kontroli bazy: `npm run build`
 
 #### Manual
 
-- [ ] 2.5 Zrzuty dla Karola pokazują R3 i P1 na czterech ekranach, a Karol akceptuje wygląd i tempo albo zgłasza poprawki
-- [ ] 2.6 Przy 1024–1279 px karta się nie pokazuje, a pytajniki i emotki nie wchodzą na kolumnę 512 px
-- [ ] 2.7 Przy wyłączonym ruchu w systemie wszystko stoi: jedna karta z zaznaczeniem, jeden dymek, bez emotek
-- [ ] 2.8 Formularze działają, a kliknięcie w miejsce tła nie trafia w tło
-- [ ] 2.9 Ekran czekania `/j/` i komunikaty linku nie mają ani logo, ani tła
+- [x] 2.5 Zrzuty dla Karola pokazują R3 i P1 na czterech ekranach, a Karol akceptuje wygląd i tempo albo zgłasza poprawki
+- [x] 2.6 Przy 1024–1279 px karta się nie pokazuje, a pytajniki i emotki nie wchodzą na kolumnę 512 px
+- [x] 2.7 Przy wyłączonym ruchu w systemie wszystko stoi: jedna karta z zaznaczeniem, jeden dymek, bez emotek
+- [x] 2.8 Formularze działają, a kliknięcie w miejsce tła nie trafia w tło
+- [x] 2.9 Ekran czekania `/j/` i komunikaty linku nie mają ani logo, ani tła
 
 ### Phase 3: Testy, reguła i zrzuty
 

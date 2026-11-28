@@ -6,6 +6,7 @@ import JoinWaiting, { type WaitingPreview } from "@/components/room/JoinWaiting"
 import { deadLink, firstVisit, gameOver, type LinkForm, type LinkView } from "@/components/room/link-page";
 import RoomCard from "@/components/room/RoomCard.astro";
 import RoomMessage from "@/components/room/RoomMessage";
+import StartBubble from "@/components/room/StartBubble.astro";
 import type { LiveConfig } from "@/components/room/useRoomState";
 import { messages } from "@/lib/i18n";
 import { roomErrorMessage } from "@/lib/rooms/errors";
@@ -13,9 +14,10 @@ import { roomErrorMessage } from "@/lib/rooms/errors";
 // The <main> of the host's link /j/<code> for one state (src/components/room/link-page.ts): the real page
 // (src/pages/j/[token].astro) and its whole-window preview render the same code. The page loads the state and sets
 // the status; this only shows it. The big logo and what the game is (GameLogo, GameIntro) stand above the card only on
-// the first visit, "Dołącz do gry" or "Poproś o wejście" (also with the question "To ty?"); never after "Odrzuć", on
-// the waiting screen, which shows nothing of the game, or with a message (join-page-ui, start-screens-ui; firstVisit in
-// link-page.ts, which the page's header asks too).
+// the first visit, "Dołącz do gry" or "Poproś o wejście" (also with the question "To ty?"), and so does the phone's
+// bubble under the card (StartBubble); never after "Odrzuć", on the waiting screen, which shows nothing of the game, or
+// with a message (join-page-ui, start-screens-ui; firstVisit in link-page.ts, which the page asks too, for its header
+// and the backdrop).
 interface Props {
   view: LinkView;
   form?: LinkForm;
@@ -109,4 +111,5 @@ const isFirstVisit = firstVisit(view);
       lang={lang}
     />
   )}
+  {isFirstVisit && <StartBubble />}
 </main>

@@ -4,6 +4,7 @@ import AppHeader from "@/components/room/AppHeader.astro";
 import { cardLang, linkPreview } from "@/components/room/game-intro";
 import { firstVisit, linkTitle, type LinkForm, type LinkView } from "@/components/room/link-page";
 import LinkScreen from "@/components/room/LinkScreen.astro";
+import StartBackdrop from "@/components/room/StartBackdrop.astro";
 import { messages } from "@/lib/i18n";
 import { roomErrorMessage } from "@/lib/rooms/errors";
 import { joinRequestState, roomLink, roomLobby } from "@/lib/rooms/server";
@@ -113,7 +114,9 @@ const card = linkPreview(messages(cardLang(Astro.url.searchParams)));
 
 {view && (
   <Layout lang={lang} title={linkTitle(view, t)} preview={card}>
-    {/* The first visit stands under the big logo (LinkScreen), so the bar leaves the name out. */}
+    {/* The first visit stands under the big logo (LinkScreen), so the bar leaves the name out, and in front of the
+        start screens' backdrop. */}
+    {firstVisit(view) && <StartBackdrop />}
     <AppHeader logo={firstVisit(view)} live={view.kind === "waiting"} />
     <LinkScreen view={view} form={form} realtime={realtime} />
   </Layout>

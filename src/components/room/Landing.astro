@@ -1,13 +1,15 @@
 ---
 import GameIntro from "@/components/room/GameIntro.astro";
 import GameLogo from "@/components/room/GameLogo.astro";
+import StartBubble from "@/components/room/StartBubble.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { messages } from "@/lib/i18n";
 
 // / for someone who is not signed in: only the host has an account, a guest comes in through the host's link.
 // The big logo of the start screens (GameLogo) first, then the game's title and sentence, the same as above the link's
 // card (GameIntro). The states page has its own h1, so there the title is an h2. The slot goes last: on a phone the
-// line about the game's icon (HomeScreenHint), which index.astro and /dev/room-states put there.
+// line about the game's icon (HomeScreenHint), which index.astro and /dev/room-states put there, and after it the phone's
+// bubble of the start screens (StartBubble).
 interface Props {
   titleAs?: "h1" | "h2";
 }
@@ -24,4 +26,5 @@ const t = messages(Astro.locals.lang).pages.landing;
   </a>
   <p class="text-muted-foreground text-sm">{t.haveLink}</p>
   <slot />
+  <StartBubble />
 </section>
