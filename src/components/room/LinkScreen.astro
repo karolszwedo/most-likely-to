@@ -1,8 +1,9 @@
 ---
 import GameIntro from "@/components/room/GameIntro.astro";
+import GameLogo from "@/components/room/GameLogo.astro";
 import JoinForm, { type JoinFormPreview } from "@/components/room/JoinForm";
 import JoinWaiting, { type WaitingPreview } from "@/components/room/JoinWaiting";
-import { deadLink, gameOver, type LinkForm, type LinkView } from "@/components/room/link-page";
+import { deadLink, firstVisit, gameOver, type LinkForm, type LinkView } from "@/components/room/link-page";
 import RoomCard from "@/components/room/RoomCard.astro";
 import RoomMessage from "@/components/room/RoomMessage";
 import type { LiveConfig } from "@/components/room/useRoomState";
@@ -11,9 +12,10 @@ import { roomErrorMessage } from "@/lib/rooms/errors";
 
 // The <main> of the host's link /j/<code> for one state (src/components/room/link-page.ts): the real page
 // (src/pages/j/[token].astro) and its whole-window preview render the same code. The page loads the state and sets
-// the status; this only shows it. What the game is (GameIntro) stands above the card only on the first visit, "Dołącz
-// do gry" or "Poproś o wejście" (also with the question "To ty?"); never after "Odrzuć", on the waiting screen, which
-// shows nothing of the game, or with a message (join-page-ui).
+// the status; this only shows it. The big logo and what the game is (GameLogo, GameIntro) stand above the card only on
+// the first visit, "Dołącz do gry" or "Poproś o wejście" (also with the question "To ty?"); never after "Odrzuć", on
+// the waiting screen, which shows nothing of the game, or with a message (join-page-ui, start-screens-ui; firstVisit in
+// link-page.ts, which the page's header asks too).
 interface Props {
   view: LinkView;
   form?: LinkForm;
@@ -31,12 +33,12 @@ const t = messages(lang);
 const texts = t.link.screen;
 const formPreview = preview ? { idPrefix: "link", ...preview.form } : undefined;
 const waitingPreview = preview ? (preview.waiting ?? {}) : undefined;
-const firstVisit =
-  (view.kind === "join" && view.rejectedReturn === null) || (view.kind === "started" && view.rejected === null);
+const isFirstVisit = firstVisit(view);
 ---
 
 <main class="mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-8">
-  {firstVisit && <GameIntro titleAs="p" class="pt-2" />}
+  {isFirstVisit && <GameLogo />}
+  {isFirstVisit && <GameIntro titleAs="p" />}
   {view.kind === "join" && (
     <RoomCard
       title={view.rejectedReturn === null ? texts.joinTitle : texts.rejectedTitle}

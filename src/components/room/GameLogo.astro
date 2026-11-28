@@ -1,0 +1,30 @@
+---
+import { messages } from "@/lib/i18n";
+
+// The big logo of the start screens (start-screens-ui, Karol's pick D of 2026-11-28): the game's name a word at a time,
+// each word in a player's colour, with a shadow under the letters and a slight tilt. It stands above the content of /
+// (Landing, and the signed-in host's "Nowa gra"), /auth/signin and the first visit of /j/<code> (LinkScreen), the same
+// size on each (--text-logo, from lg --text-logo-wide, src/styles/global.css). Not a heading, as every page keeps its
+// own h1, and not hidden: with the name gone from the bar there (AppHeader logo), the logo carries it, so it reads as
+// "Most Likely To", the spaces as text between the words (a flex row draws none of them; the gap spaces the words). On
+// a laptop it may be wider than the 512 px column and stands centred over it (w-max self-center). The words bob only
+// under motion-safe:, with reduced motion in the system the logo simply stands. No outer spacing of its own: the gap of
+// the column it stands in spaces it.
+// Each word's colour and the delay of its bob, as in the mockup: chart 2, 1 and 4, and the last word a step ahead of
+// the one before it. Whole class names: Tailwind generates only the classes it finds written out. A name of more words
+// takes them again from the start.
+const WORDS = ["text-chart-2 delay-1200", "text-chart-1 delay-600", "text-chart-4"];
+const LOGO =
+  "text-logo lg:text-logo-wide gap-x-logo text-shadow-logo flex w-max -rotate-3 self-center font-extrabold tracking-tight";
+// The space before every word but the first is a text of its own, so the logo's text is exactly the name. The template
+// keeps no whitespace of its own inside the logo (all on one line), or that would be text too.
+const words = messages(Astro.locals.lang)
+  .host.header.gameName.split(" ")
+  .map((text, index) => ({
+    text,
+    space: index > 0 ? " " : "",
+    class: ["motion-safe:animate-logo-bob", WORDS[index % WORDS.length]],
+  }));
+---
+
+<div class:list={LOGO}>{words.map((w) => [w.space, <span class:list={w.class}>{w.text}</span>])}</div>

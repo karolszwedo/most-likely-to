@@ -26,6 +26,14 @@ export interface LinkForm {
   takenNick: string | null;
 }
 
+// The first visit of the link: "Dołącz do gry" or "Poproś o wejście", also with the question "To ty?"; never after
+// "Odrzuć", on the waiting screen, which shows nothing of the game, or with a message (join-page-ui). Only then the
+// page shows what the game is (GameIntro) and the start screens' frame: the big logo, and the bar without the game's
+// name (start-screens-ui). LinkScreen, the real page (its header) and /dev/link-window all ask here.
+export function firstVisit(view: LinkView): boolean {
+  return (view.kind === "join" && view.rejectedReturn === null) || (view.kind === "started" && view.rejected === null);
+}
+
 // The browser tab's name from the screen's title (join-page-ui, Z4), as /r/[id] has it.
 export function linkTitle(view: LinkView, t: Messages): string {
   const titles = t.link.tabTitle;

@@ -7,6 +7,7 @@ import { messages } from "@/lib/i18n";
 // Top bar of the game screens. A signed-in host also sees "Wyloguj", but not their e-mail: the host often shares this
 // screen on Discord (Karol, phase 4). For a guest the game name is plain text, so it does not lead out of the lobby to
 // the sign-in invitation. Everyone has the switch of their screen's language in the window's top right corner (S-27).
+// Above the big logo of the start screens (GameLogo) the bar leaves the name out.
 interface Props {
   // Only the dev previews pass it, e.g. /dev/room-states to show both variants; the real pages omit it and the session
   // decides.
@@ -21,28 +22,37 @@ interface Props {
   live?: boolean;
   // Only the dev previews pass it: the switch asks no server, and may stand open.
   switchPreview?: LanguageSwitchPreview;
+  // The page shows the big logo (GameLogo: / and the first visit of /j/<code>; /auth/signin has no bar): no small game
+  // name here, "Wyloguj" and the switch stay on the right. Karol's decision of 2026-11-28 (start-screens-ui): the name
+  // twice, small and big, one right by the other, looks odd.
+  logo?: boolean;
 }
 
-const { wide = false, chat = false, live = false, switchPreview } = Astro.props;
+const { wide = false, chat = false, live = false, switchPreview, logo = false } = Astro.props;
 const signedIn = Astro.props.signedIn ?? Boolean(Astro.locals.user);
 const width = wide ? ROOM_FRAME : "max-w-lg";
 const place = chat ? "chat" : wide ? "wide" : "narrow";
 const { lang } = Astro.locals;
 const t = messages(lang);
+// Without the name the row may hold nothing at all (a guest from lg, where the switch moves to the window's corner), so
+// with the logo it keeps the height of the name's line (py-3 and a 24 px line): the bar stays as tall as elsewhere and
+// its border does not cut through the switch.
+const row = logo ? "min-h-12 justify-end" : "justify-between";
 ---
 
 <header class="relative border-b">
-  <div class:list={["mx-auto flex w-full items-center justify-between gap-4 px-4 py-3", width]}>
-    {signedIn ? (
-      <a
-        href="/"
-        class="focus-visible:ring-ring/50 rounded-sm font-semibold whitespace-nowrap outline-hidden focus-visible:ring-3"
-      >
-        {t.host.header.gameName}
-      </a>
-    ) : (
-      <span class="font-semibold whitespace-nowrap">{t.host.header.gameName}</span>
-    )}
+  <div class:list={["mx-auto flex w-full items-center gap-4 px-4 py-3", row, width]}>
+    {!logo &&
+      (signedIn ? (
+        <a
+          href="/"
+          class="focus-visible:ring-ring/50 rounded-sm font-semibold whitespace-nowrap outline-hidden focus-visible:ring-3"
+        >
+          {t.host.header.gameName}
+        </a>
+      ) : (
+        <span class="font-semibold whitespace-nowrap">{t.host.header.gameName}</span>
+      ))}
     <HeaderActions
       signedIn={signedIn}
       place={place}

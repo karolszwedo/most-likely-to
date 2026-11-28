@@ -210,6 +210,34 @@
   }
 }
 
+/* The big logo of the start screens (GameLogo.astro; start-screens-ui, Karol's pick D of 2026-11-28, and the bigger
+   of the two sizes on the screenshots, B): one size on all four of them, --text-logo on a phone (up to 48 px, fluid,
+   so it stays inside a 320 px screen with the page's 16 px gutters) and --text-logo-wide from lg (80 px, a little
+   wider than the 512 px column; text-logo lg:text-logo-wide), each with a line height of 1. In @theme, not
+   @theme inline, so the classes read the variables and a screenshot can try another size by setting them. The gap
+   between the words is in em and grows with the size; the shadow lies under the letters. The words bob up and down
+   by a few px, each a little later, only under motion-safe: the delay comes from the word's delay-* class
+   (tw-animate-css), through its --tw-animation-delay, so the order of the classes in the CSS does not matter, and
+   "both" holds a word at its first frame until its delay is over, so none jumps. */
+@theme {
+  --text-logo: clamp(2rem, 13vw, 3rem);
+  --text-logo--line-height: 1;
+  --text-logo-wide: 5rem;
+  --text-logo-wide--line-height: 1;
+  --spacing-logo: 0.28em;
+  --text-shadow-logo: 0 5px 0 oklch(0 0 0 / 0.45);
+  --animate-logo-bob: logo-bob 2.6s ease-in-out var(--tw-animation-delay, 0s) infinite alternate both;
+
+  @keyframes logo-bob {
+    from {
+      transform: translateY(-5px);
+    }
+    to {
+      transform: translateY(5px);
+    }
+  }
+}
+
 @utility bg-cosmic {
   background-image: linear-gradient(to bottom, #0a0e1a, #0f1529, #0a0e1a);
 }

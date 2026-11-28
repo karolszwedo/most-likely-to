@@ -4,7 +4,7 @@ import AppHeader from "@/components/room/AppHeader.astro";
 import { cardLang, linkPreview } from "@/components/room/game-intro";
 import type { JoinFormPreview } from "@/components/room/JoinForm";
 import type { WaitingPreview } from "@/components/room/JoinWaiting";
-import { linkTitle, type LinkForm, type LinkView } from "@/components/room/link-page";
+import { firstVisit, linkTitle, type LinkForm, type LinkView } from "@/components/room/link-page";
 import LinkScreen from "@/components/room/LinkScreen.astro";
 import { messages } from "@/lib/i18n";
 
@@ -109,7 +109,12 @@ const title = sample?.preview?.waiting?.closed
   <>
     {sample ? (
       <Layout lang={lang} title={title} preview={linkPreview(messages(cardLang(Astro.url.searchParams)))}>
-        <AppHeader signedIn={false} live={sample.view.kind === "waiting"} switchPreview={{ open: sample.menu }} />
+        <AppHeader
+          signedIn={false}
+          logo={firstVisit(sample.view)}
+          live={sample.view.kind === "waiting"}
+          switchPreview={{ open: sample.menu }}
+        />
         <LinkScreen view={sample.view} form={sample.form} preview={sample.preview ?? {}} />
       </Layout>
     ) : (
@@ -118,7 +123,8 @@ const title = sample?.preview?.waiting?.closed
           <h1 class="text-2xl font-semibold">Okno linku (dev)</h1>
           <p class="text-muted-foreground text-sm">
             Jeden stan strony linku /j/… w prawdziwej ramie strony (nagłówek gościa, nazwa karty, karta linku w head),
-            do zrzutów całego okna na telefonie i laptopie. Karty i komunikaty obok siebie: /dev/room-states.
+            do zrzutów całego okna na telefonie i laptopie. Karty i komunikaty obok siebie: /dev/room-states; pozostałe
+            ekrany startowe (/, /auth/signin): /dev/start-window.
           </p>
           <ul class="flex flex-col gap-2 text-sm">
             {Object.entries(SAMPLES).map(([state, { label }]) => (

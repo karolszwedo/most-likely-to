@@ -1,6 +1,7 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import AppHeader from "@/components/room/AppHeader.astro";
+import GameLogo from "@/components/room/GameLogo.astro";
 import Landing from "@/components/room/Landing.astro";
 import HomeScreenHint from "@/components/room/HomeScreenHint.astro";
 import HostGamesLink from "@/components/room/HostGamesLink.astro";
@@ -43,10 +44,12 @@ const roomToClose = openRoom?.hasGuests ? { players: openRoom.players } : null;
 ---
 
 <Layout lang={lang} title={user ? t.pages.titles.newGame : undefined}>
-  <AppHeader />
+  {/* Both branches stand under the big logo (GameLogo; Landing has its own), so the bar leaves the name out. */}
+  <AppHeader logo />
   <main class="mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-8">
     {user ? (
       <>
+        <GameLogo />
         {openRoom && <OpenRoomNotice roomId={openRoom.id} players={openRoom.players} status={openRoom.status} />}
         <RoomCard title={t.host.newGameCard.title} description={t.host.newGameCard.description}>
           <NewGameForm

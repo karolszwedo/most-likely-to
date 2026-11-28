@@ -2,6 +2,7 @@
 import Layout from "@/layouts/Layout.astro";
 import SignInCard from "@/components/auth/SignInCard.astro";
 import SignInForm from "@/components/auth/SignInForm";
+import GameLogo from "@/components/room/GameLogo.astro";
 import HeaderActions from "@/components/room/HeaderActions";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { messages } from "@/lib/i18n";
@@ -15,11 +16,16 @@ const error = authErrorMessage(params.get("error_code") ?? params.get("error"), 
 ---
 
 <Layout lang={lang} title={t.pages.titles.signIn}>
-  {/* No header here, only the switch of the screen's language in its corner (S-27); the card keeps clear of it. */}
+  {/* No header here, only the switch of the screen's language in its corner (S-27); the column keeps clear of it. */}
   <div class="absolute top-3 right-4">
     <HeaderActions signedIn={false} place={null} next={Astro.url.pathname + Astro.url.search} lang={lang} client:load />
   </div>
-  <main class="bg-background flex min-h-screen items-center justify-center px-4 py-14">
+  {/* The big logo of the start screens (GameLogo) above the card. No background of its own: the body has the same
+      colour, and what stands behind the page stays visible (start-screens-ui). On a phone the logo is almost as wide
+      as the screen, so py-14 keeps it under the switch; from lg the switch stands far to its right, and py-8 lets a
+      750 px tall laptop window show the whole column without scrolling. */}
+  <main class="flex min-h-screen flex-col items-center justify-center gap-6 px-4 py-14 lg:py-8">
+    <GameLogo />
     <SignInCard serverError={error}>
       <SignInForm lang={lang} client:load />
     </SignInCard>
