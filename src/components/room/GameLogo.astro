@@ -23,7 +23,7 @@ const words = messages(Astro.locals.lang)
   .map((text, index) => ({
     text,
     space: index > 0 ? " " : "",
-    class: ["motion-safe:animate-logo-bob", WORDS[index % WORDS.length]],
+    class: ["animate-logo-bob", WORDS[index % WORDS.length]],
   }));
 ---
 
