@@ -545,4 +545,4 @@ Bez migracji i bez zmian bazy. Wycofanie to revert PR.
 #### Manual
 
 - [x] 3.8 Karol akceptuje zrzuty czterech ekranów po polsku i po angielsku — 6d18f2f
-- [ ] 3.9 Po scaleniu i wdrożeniu Karol widzi logo i tło na `/` i `/auth/signin` na produkcji na laptopie i telefonie
+- [x] 3.9 Po scaleniu i wdrożeniu Karol widzi logo i tło na `/` i `/auth/signin` na produkcji na laptopie i telefonie — 27845d5 (Karol 2026-11-30: „nie mam uwag, jest ok”)
