@@ -3,7 +3,7 @@ change_id: start-screens-ui
 title: Ekrany startowe z dużym logo i żywym tłem
 status: implementing
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-30
 archived_at: null
 ---
 

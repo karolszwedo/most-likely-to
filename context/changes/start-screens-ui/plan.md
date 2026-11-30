@@ -539,8 +539,8 @@ Bez migracji i bez zmian bazy. Wycofanie to revert PR.
 - [x] 3.3 Testy jednostkowe przechodzą: `npm test` — 6d18f2f
 - [x] 3.4 Build przechodzi: `npm run build` — 6d18f2f
 - [x] 3.5 Lista testów e2e zawiera nowy spec w projektach `chromium` i `phone`: `npx playwright test --list` — 6d18f2f
-- [ ] 3.6 Próbny alarm: z usuniętym `motion-safe:` nowy test jest czerwony w CI, po revercie zielony
-- [ ] 3.7 CI na PR jest zielone (`ci`, `smoke`, `db`, `e2e`)
+- [x] 3.6 Próbny alarm: z usuniętym `motion-safe:` nowy test jest czerwony w CI, po revercie zielony — 0d3cf95, revert 8ead4c7, §6.4 5937ef8
+- [x] 3.7 CI na PR jest zielone (`ci`, `smoke`, `db`, `e2e`) — 5937ef8
 
 #### Manual
 
