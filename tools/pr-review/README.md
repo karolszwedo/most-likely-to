@@ -14,7 +14,8 @@ npm run typecheck
 
 - It runs the Claude Agent SDK on the login of the local Claude Code (no API key) with no tools and no settings from
   disk (`settingSources: []`, no auto-memory). It reads only the diff, `AGENTS.md` and `context/domain/glossary.md`.
-- It leaves out `context/` and `package-lock.json` from the diff.
+- It leaves out `context/` and `package-lock.json` from the diff. In CI a PR that changes only those files gets no run
+  at all (`paths-ignore` in `.github/workflows/ai-review.yml`; change it together with `SKIPPED_PATHS`).
 - Each run prints its cost to stderr (an SDK estimate) and appends it to `runs.jsonl` (not in git). A run stops at
   0.50 USD.
 - It has its own dependencies, so the root lint and `astro check` skip `tools/`.
