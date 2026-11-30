@@ -25,7 +25,8 @@ export const host = {
     // Instead of the count, for a game that never started.
     notStarted: "Gra nie wystartowała",
   },
-  // The top bar of the game's screens (AppHeader.astro).
+  // The top bar of the game's screens (AppHeader.astro); gameName is also the big logo of the start screens
+  // (GameLogo.astro), a word at a time.
   header: {
     gameName: "Most Likely To",
     signOut: "Wyloguj",

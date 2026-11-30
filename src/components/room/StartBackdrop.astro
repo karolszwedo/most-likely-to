@@ -1,0 +1,93 @@
+---
+import {
+  CARD_MARK_MOTION,
+  CARD_MOTION,
+  CARDS,
+  EMOTE,
+  EMOTES,
+  MARK,
+  NICK_DOTS,
+  PHONE_MARKS,
+  WIDE_MARKS,
+} from "@/components/room/start-backdrop";
+import { SURFACE, TILE_LIST, TILE_ON_CARD } from "@/components/room/surfaces";
+import { messages } from "@/lib/i18n";
+
+// The living backdrop of the start screens (start-screens-ui, Karol's picks R3 and P1 of 2026-11-28): a layer fixed to
+// the window behind the page, one per page, wherever the big logo stands (/, /auth/signin, the first visit of
+// /j/<code>; never on the waiting screen or with a message). Below lg only faint question marks; from lg question
+// marks on both sides and now and then an emote from below on the sides; from xl also the vote's card, on the left and
+// on the right by turns. Where, how big, which colour and when: start-backdrop.ts. A decoration: hidden from a screen
+// reader, it takes no click (pointer-events-none, so the page's forms get every one), never leaves the window
+// (overflow-hidden), and shows no real room or player and sends nothing. -z-10 puts it under the page's content and
+// above the body's background, which the browser paints on the canvas (html has none of its own); the header and the
+// page's columns have no background of their own here, so it shows between them.
+// data-start-frame: the e2e spec's way in (tests/e2e/start-screens.spec.ts), as no role reaches what is hidden.
+const t = messages(Astro.locals.lang).start;
+---
+
+<div aria-hidden="true" data-start-frame="backdrop" class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+  <div class="lg:hidden">
+    {PHONE_MARKS.map((mark) => (
+      <span class:list={[MARK, mark]}>?</span>
+    ))}
+  </div>
+  <div class="hidden lg:block">
+    {WIDE_MARKS.map((mark) => (
+      <span class:list={[MARK, mark]}>?</span>
+    ))}
+  </div>
+  <div class="hidden lg:block">
+    {EMOTES.map((emote) => (
+      <span class:list={[EMOTE, emote.place]}>{emote.emoji}</span>
+    ))}
+  </div>
+  <div class="hidden xl:block">
+    {CARDS.map((card, index) => (
+      <div
+        class:list={[
+          SURFACE,
+          "text-card-foreground absolute w-72 p-5 text-left",
+          card.place,
+          CARD_MOTION,
+          card.delay,
+          index > 0 && "motion-reduce:hidden",
+        ]}
+      >
+        <p class="text-muted-foreground text-sm font-semibold">{t.cardLabel}</p>
+        <p class="mt-1.5 text-lg leading-tight font-bold">{t.questions[card.question]}</p>
+        <ul class:list={[TILE_LIST, "mt-4"]}>
+          {card.nicks.map((nick, place) => (
+            <li class:list={[TILE_ON_CARD, "relative flex items-center gap-2.5 px-3 py-2 text-sm font-semibold"]}>
+              {/* The mark: the tile's chosen look and its outline in a layer of their own, which only fades in. */}
+              {place === card.marked && (
+                <span
+                  class:list={[
+                    "bg-accent ring-primary-text absolute inset-0 rounded-sm ring-2",
+                    CARD_MARK_MOTION,
+                    card.delay,
+                  ]}
+                />
+              )}
+              <span class:list={["relative size-3 shrink-0 rounded-full", NICK_DOTS[nick]]} />
+              <span class="relative">{t.nicks[nick]}</span>
+              <span class="border-muted-foreground relative ml-auto size-4.5 shrink-0 rounded-full border-2">
+                {place === card.marked && (
+                  <span
+                    class:list={[
+                      "border-primary-text absolute -inset-0.5 grid place-items-center rounded-full border-2",
+                      CARD_MARK_MOTION,
+                      card.delay,
+                    ]}
+                  >
+                    <span class="bg-primary-text size-2 rounded-full" />
+                  </span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </div>
+</div>

@@ -19,14 +19,14 @@
   --popover: oklch(0.9702 0 0);
   --popover-foreground: oklch(0.3211 0 0);
   --primary: oklch(0.4891 0 0);
-  --primary-foreground: oklch(1.0000 0 0);
+  --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.9067 0 0);
   --secondary-foreground: oklch(0.3211 0 0);
   --muted: oklch(0.8853 0 0);
   --muted-foreground: oklch(0.5103 0 0);
   --accent: oklch(0.8078 0 0);
   --accent-foreground: oklch(0.3211 0 0);
-  --destructive: oklch(0.5594 0.1900 25.8625);
+  --destructive: oklch(0.5594 0.19 25.8625);
   --border: oklch(0.8576 0 0);
   --input: oklch(0.9067 0 0);
   --ring: oklch(0.4891 0 0);
@@ -206,6 +206,142 @@
     100% {
       opacity: 0;
       transform: translateY(-40vh);
+    }
+  }
+}
+
+/* The big logo of the start screens (GameLogo.astro; start-screens-ui, Karol's pick D of 2026-11-28, and the bigger
+   of the two sizes on the screenshots, B): one size on all four of them, --text-logo on a phone (up to 48 px, fluid,
+   so it stays inside a 320 px screen with the page's 16 px gutters) and --text-logo-wide from lg (80 px, a little
+   wider than the 512 px column; text-logo lg:text-logo-wide), each with a line height of 1. In @theme, not
+   @theme inline, so the classes read the variables and a screenshot can try another size by setting them. The gap
+   between the words is in em and grows with the size; the shadow lies under the letters. The words bob up and down
+   by a few px, each a little later, only under motion-safe: --animate-logo-bob in the @theme inline block below. */
+@theme {
+  --text-logo: clamp(2rem, 13vw, 3rem);
+  --text-logo--line-height: 1;
+  --text-logo-wide: 5rem;
+  --text-logo-wide--line-height: 1;
+  --spacing-logo: 0.28em;
+  --text-shadow-logo: 0 5px 0 oklch(0 0 0 / 0.45);
+}
+
+/* The motion of the start screens' frame (start-screens-ui), only under motion-safe:, so with reduced motion in the
+   system it all stands: the big logo's bob (GameLogo.astro) and the living backdrop (StartBackdrop.astro,
+   StartBubble.astro; where, how big, which colour and when: src/components/room/start-backdrop.ts). Only transform and
+   opacity move, so the compositor draws it.
+   Each copy takes its delay from its delay-* class (tw-animate-css), through --tw-animation-delay, so the order of the
+   classes in the CSS does not matter, and "both" holds it at its first keyframe until its delay is over. That is why
+   this block is @theme inline: the class writes the value into its own rule, and the var() in it is read on the
+   element. From a plain @theme the value is a variable of :root, where the browser fills that var() in once, with 0s,
+   and every copy would start together (the logo's words bobbed as one until phase 2 of start-screens-ui).
+   A card, an emote and a bubble come in their turn in a fixed cycle instead of the mockup's random one (plan, decision
+   2): all copies of one run the same animation, whose period is the number of copies times the gap between two, each
+   with its own delay. A keyframe's percentages are seconds of that period, so a change of the period or of the number
+   of copies changes both, here and in the module. The tempo is the mockup's (round2.js of the gallery's round 2): a
+   card every 6.4 s, seen for 4.6 s, its mark after 1.4 s; a bubble every 3.8 s; an emote every 3.5–4.5 s, 10 s in the
+   air. */
+@theme inline {
+  /* The logo's three words, alternate infinite, each with its own delay. */
+  --animate-logo-bob: logo-bob 2.6s ease-in-out var(--tw-animation-delay, 0s) infinite alternate both;
+  /* The question marks float up and down and tilt a little, alternate infinite: 17 marks (6 below lg, 11 from lg), each
+     at one of three speeds, as tw-animate-css has no duration-* for an animation. */
+  --animate-start-float: start-float 6s ease-in-out var(--tw-animation-delay, 0s) infinite alternate both;
+  --animate-start-float-slow: start-float 7.6s ease-in-out var(--tw-animation-delay, 0s) infinite alternate both;
+  --animate-start-float-fast: start-float 4.6s ease-in-out var(--tw-animation-delay, 0s) infinite alternate both;
+  /* The vote's card from xl: 6 cards, one every 6.4 s, a period of 6 × 6.4 = 38.4 s. A card pops in for 0.45 s (to
+     1.2 %), stands until 4.6 s (12 %) and is gone by 5.05 s (13.2 %), so one card at a time. */
+  --animate-start-card: start-card 38.4s ease-out var(--tw-animation-delay, 0s) infinite both;
+  /* The mark of one person on that card: the same 6 copies and period, with its card's delay. It comes in from 1.4 to
+     1.7 s (3.6–4.4 %) and stays while the card is seen. */
+  --animate-start-mark: start-mark 38.4s ease-out var(--tw-animation-delay, 0s) infinite both;
+  /* An emote rising from below on the sides, from lg: 8 emotes, gaps of 3.5 and 4.5 s by turns, a period of
+     4 × 3.5 + 4 × 4.5 = 32 s. It flies 10 s (31.25 %), so at most three are in the air at a time. */
+  --animate-start-emote: start-emote 32s ease-out var(--tw-animation-delay, 0s) infinite both;
+  /* The phone's bubble: 6 bubbles in one place, one every 3.8 s, a period of 6 × 3.8 = 22.8 s. A bubble pops in for
+     0.45 s (2 %), stands until 3.2 s (14 %) and is gone by 3.65 s (16 %), just before the next one. */
+  --animate-start-bubble: start-bubble 22.8s ease-out var(--tw-animation-delay, 0s) infinite both;
+
+  @keyframes logo-bob {
+    from {
+      transform: translateY(-5px);
+    }
+    to {
+      transform: translateY(5px);
+    }
+  }
+  /* The mark's own tilt is its rotate-* class (the rotate property), which this transform turns a little further. */
+  @keyframes start-float {
+    from {
+      transform: translateY(-1rem) rotate(-7deg);
+    }
+    to {
+      transform: translateY(1rem) rotate(7deg);
+    }
+  }
+  /* The pop overshoots a little, as in the mockup. */
+  @keyframes start-card {
+    0% {
+      opacity: 0;
+      transform: translateY(0.875rem) scale(0.92);
+      animation-timing-function: cubic-bezier(0.3, 1.4, 0.5, 1);
+    }
+    1.2%,
+    12% {
+      opacity: 1;
+      transform: none;
+    }
+    13.2%,
+    100% {
+      opacity: 0;
+      transform: translateY(0.875rem) scale(0.92);
+    }
+  }
+  @keyframes start-mark {
+    0%,
+    3.6% {
+      opacity: 0;
+    }
+    4.4%,
+    13.2% {
+      opacity: 1;
+    }
+    14%,
+    100% {
+      opacity: 0;
+    }
+  }
+  /* The emote's tilt is its rotate-* class, so it rises a little askew, away from the column. */
+  @keyframes start-emote {
+    0% {
+      opacity: 0;
+      transform: translateY(0);
+    }
+    3.75%,
+    21.9% {
+      opacity: 0.6;
+    }
+    31.25%,
+    100% {
+      opacity: 0;
+      transform: translateY(-80vh);
+    }
+  }
+  @keyframes start-bubble {
+    0% {
+      opacity: 0;
+      transform: translateY(0.625rem) scale(0.9);
+      animation-timing-function: cubic-bezier(0.3, 1.4, 0.5, 1);
+    }
+    2%,
+    14% {
+      opacity: 1;
+      transform: none;
+    }
+    16%,
+    100% {
+      opacity: 0;
+      transform: translateY(0.625rem) scale(0.9);
     }
   }
 }

@@ -1,0 +1,31 @@
+---
+import { BUBBLE_MOTION, BUBBLES } from "@/components/room/start-backdrop";
+import { messages } from "@/lib/i18n";
+
+// The phone's bubble of the start screens (start-screens-ui, Karol's pick P1 of 2026-11-28): under the page's content,
+// in its flow (not fixed), a player's dot and a sample question in a bubble, another one every few seconds. Below lg
+// only; from lg the backdrop's card (StartBackdrop) shows the same idea. It stands at the end of the content wherever
+// the big logo stands. Six bubbles in one cell of a grid, so the cell is as tall as the tallest and nothing below
+// jumps; each runs --animate-start-bubble with its own delay (start-backdrop.ts), and with reduced motion only the first
+// stands. A decoration: hidden from a screen reader.
+// data-start-frame: the e2e spec's way in (tests/e2e/start-screens.spec.ts), as no role reaches what is hidden.
+const t = messages(Astro.locals.lang).start;
+---
+
+<div aria-hidden="true" data-start-frame="bubble" class="grid self-stretch px-2 lg:hidden">
+  {BUBBLES.map((bubble, index) => (
+    <div
+      class:list={[
+        "col-start-1 row-start-1 flex -rotate-2 items-end gap-2.5 justify-self-start",
+        BUBBLE_MOTION,
+        bubble.delay,
+        index > 0 && "motion-reduce:hidden",
+      ]}
+    >
+      <span class:list={["size-7 shrink-0 rounded-full", bubble.dot]} />
+      <span class="bg-card text-card-foreground shadow-card max-w-60 rounded-2xl rounded-bl-xs px-4 py-3 text-left text-sm font-semibold">
+        {t.questions[bubble.question]}
+      </span>
+    </div>
+  ))}
+</div>

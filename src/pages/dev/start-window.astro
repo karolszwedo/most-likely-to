@@ -1,0 +1,123 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import SignInCard from "@/components/auth/SignInCard.astro";
+import SignInForm from "@/components/auth/SignInForm";
+import AppHeader from "@/components/room/AppHeader.astro";
+import GameLogo from "@/components/room/GameLogo.astro";
+import HeaderActions from "@/components/room/HeaderActions";
+import HomeScreenHint from "@/components/room/HomeScreenHint.astro";
+import HostGamesLink from "@/components/room/HostGamesLink.astro";
+import Landing from "@/components/room/Landing.astro";
+import NewGameForm from "@/components/room/NewGameForm";
+import RoomCard from "@/components/room/RoomCard.astro";
+import StartBackdrop from "@/components/room/StartBackdrop.astro";
+import StartBubble from "@/components/room/StartBubble.astro";
+import { homeScreenPlatform } from "@/lib/home-screen";
+import { htmlLang, messages } from "@/lib/i18n";
+import { categoryChoices } from "@/lib/rounds/draw";
+
+// One start screen in the real page's frame (start-screens-ui: the big logo, and the bar without the game's name), for
+// screenshots of the whole window on a phone and a laptop and for checking ?lang=en|xx: /dev/start-window?screen=home;
+// without a query, the list of screens. home is / for someone not signed in (Landing), new the signed-in host's
+// "Nowa gra" on / without an open room, signin /auth/signin with the switch of the language in its corner. The first
+// visit of /j/<code> has the same frame: /dev/link-window?state=join. As on the real pages, a phone's user agent adds
+// the line about the game's icon (HomeScreenHint). The forms are their previews, as on /dev/room-states: "Nowa gra"
+// does not read the remembered nick, but sending a form really goes to the API (a signed-in host creates a room, the
+// sign-in form signs in), and "Wyloguj" really signs out. Local only; a production build answers an empty 404.
+const isDev = import.meta.env.DEV;
+if (!isDev) {
+  Astro.response.status = 404;
+}
+// The screen's language (?lang=en, or ?lang=xx: the pseudo dictionary), for the real pages' texts it shows.
+const lang = Astro.locals.lang;
+const t = messages(lang);
+// Server only (lessons.md), as on /: the island gets just the id and name of each category.
+const categories = categoryChoices(htmlLang(lang));
+const platform = homeScreenPlatform(Astro.request.headers.get("user-agent"));
+
+type Screen = "home" | "new" | "signin";
+
+const SCREENS: Record<Screen, string> = {
+  home: "Strona główna: niezalogowany",
+  new: "Strona główna: zalogowany host, „Nowa gra”",
+  signin: "Logowanie (/auth/signin)",
+};
+
+function isScreen(value: string): value is Screen {
+  return Object.hasOwn(SCREENS, value);
+}
+
+// The list of screens keeps the language asked for.
+function screenHref(screen: string): string {
+  return lang === "pl" ? `?screen=${screen}` : `?screen=${screen}&lang=${lang}`;
+}
+
+const screenParam = Astro.url.searchParams.get("screen") ?? "";
+const screen = isScreen(screenParam) ? screenParam : null;
+const next = Astro.url.pathname + Astro.url.search;
+---
+
+{isDev && (
+  <>
+    {screen === "home" && (
+      <Layout lang={lang}>
+        <StartBackdrop />
+        <AppHeader signedIn={false} logo switchPreview={{}} />
+        <main class="mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-8">
+          <Landing>{platform && <HomeScreenHint platform={platform} />}</Landing>
+        </main>
+      </Layout>
+    )}
+    {screen === "new" && (
+      <Layout lang={lang} title={t.pages.titles.newGame}>
+        <StartBackdrop />
+        <AppHeader signedIn logo switchPreview={{}} />
+        <main class="mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-8">
+          <GameLogo />
+          <RoomCard title={t.host.newGameCard.title} description={t.host.newGameCard.description}>
+            <NewGameForm categories={categories} preview={{ idPrefix: "start-new" }} lang={lang} client:load />
+          </RoomCard>
+          <HostGamesLink />
+          {platform && <HomeScreenHint platform={platform} />}
+          <StartBubble />
+        </main>
+      </Layout>
+    )}
+    {screen === "signin" && (
+      <Layout lang={lang} title={t.pages.titles.signIn}>
+        <StartBackdrop />
+        <div class="absolute top-3 right-4">
+          <HeaderActions signedIn={false} place={null} next={next} preview={{}} lang={lang} client:load />
+        </div>
+        <main class="flex min-h-screen flex-col items-center justify-center gap-6 px-4 py-14 lg:py-8">
+          <GameLogo />
+          <SignInCard>
+            <SignInForm preview={{ idPrefix: "start-signin" }} lang={lang} client:load />
+          </SignInCard>
+          <StartBubble />
+        </main>
+      </Layout>
+    )}
+    {screen === null && (
+      <Layout lang={lang} title="Ekrany startowe (dev)">
+        <main class="mx-auto flex max-w-3xl flex-col gap-4 p-6">
+          <h1 class="text-2xl font-semibold">Ekrany startowe (dev)</h1>
+          <p class="text-muted-foreground text-sm">
+            Jeden ekran startowy w prawdziwej ramie strony (duże logo, pasek bez nazwy gry, nazwa karty), do zrzutów
+            całego okna na telefonie i laptopie i do przeglądu z ?lang=en i ?lang=xx. Pierwsza wizyta na linku /j/…:
+            /dev/link-window; karty obok siebie: /dev/room-states.
+          </p>
+          <ul class="flex flex-col gap-2 text-sm">
+            {Object.entries(SCREENS).map(([id, label]) => (
+              <li>
+                <a class="text-primary-text underline" href={screenHref(id)}>
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </main>
+      </Layout>
+    )}
+  </>
+)}

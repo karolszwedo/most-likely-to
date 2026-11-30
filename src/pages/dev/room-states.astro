@@ -13,6 +13,7 @@ import { historyInHalves, ROOM_FRAME } from "@/components/room/room-frame";
 import RoomCard from "@/components/room/RoomCard.astro";
 import GameHistory, { GameHistoryMessage } from "@/components/room/GameHistory";
 import GameIntro from "@/components/room/GameIntro.astro";
+import GameLogo from "@/components/room/GameLogo.astro";
 import { deadLink, gameOver } from "@/components/room/link-page";
 import RoomMessage from "@/components/room/RoomMessage";
 import RoomScreen, { type ScreenPreview } from "@/components/room/RoomScreen";
@@ -1326,6 +1327,7 @@ const CHAT_STATES: ChatState[] = [
               2. Nowa gra: domyślny (żadna kategoria), pod kartą „Twoje gry” · hover · focus-visible
             </h2>
             <div class="flex flex-col gap-6">
+              <GameLogo />
               <RoomCard titleAs="h2" {...newGameCard}>
                 <NewGameForm categories={categories} preview={{ idPrefix: "new-default" }} lang={lang} client:load />
               </RoomCard>
@@ -1338,6 +1340,7 @@ const CHAT_STATES: ChatState[] = [
               2a. Nowa gra na Androidzie: linijka o ikonie gry pod „Twoje gry”
             </h2>
             <div class="flex flex-col gap-6">
+              <GameLogo />
               <RoomCard titleAs="h2" {...newGameCard}>
                 <NewGameForm
                   categories={categories}
@@ -1356,6 +1359,7 @@ const CHAT_STATES: ChatState[] = [
               2b. Nowa gra na iPhonie: linijka o ikonie gry pod „Twoje gry”
             </h2>
             <div class="flex flex-col gap-6">
+              <GameLogo />
               <RoomCard titleAs="h2" {...newGameCard}>
                 <NewGameForm categories={categories} preview={{ idPrefix: "new-home-ios" }} lang={lang} client:load />
               </RoomCard>
@@ -1410,6 +1414,7 @@ const CHAT_STATES: ChatState[] = [
           <section id="new-open-room" class="flex w-full max-w-lg flex-col gap-3">
             <h2 class="text-muted-foreground text-sm font-medium">5. Z otwartym pokojem, pod kartą „Twoje gry”</h2>
             <div class="flex flex-col gap-6">
+              <GameLogo />
               <OpenRoomNotice roomId={ROOM_ID} players={4} status="lobby" />
               <RoomCard titleAs="h2" {...newGameCard}>
                 <NewGameForm
@@ -1427,6 +1432,7 @@ const CHAT_STATES: ChatState[] = [
           <section id="new-open-game" class="flex w-full max-w-lg flex-col gap-3">
             <h2 class="text-muted-foreground text-sm font-medium">5b. Z grą w toku</h2>
             <div class="flex flex-col gap-6">
+              <GameLogo />
               <OpenRoomNotice roomId={ROOM_ID} players={5} status="playing" />
               <RoomCard titleAs="h2" {...newGameCard}>
                 <NewGameForm
@@ -1443,6 +1449,7 @@ const CHAT_STATES: ChatState[] = [
           <section id="new-confirm-close" class="flex w-full max-w-lg flex-col gap-3">
             <h2 class="text-muted-foreground text-sm font-medium">6. Potwierdzenie: zamknięcie pokoju z gośćmi</h2>
             <div class="flex flex-col gap-6">
+              <GameLogo />
               <OpenRoomNotice roomId={ROOM_ID} players={4} status="lobby" />
               <RoomCard titleAs="h2" {...newGameCard}>
                 <NewGameForm
@@ -1610,9 +1617,12 @@ const CHAT_STATES: ChatState[] = [
         <div class="grid items-start justify-items-center gap-10 md:grid-cols-2 xl:grid-cols-3">
           <section id="join-default" class="flex w-full max-w-lg flex-col gap-3">
             <h2 class="text-muted-foreground text-sm font-medium">9. Dołącz: domyślny · hover · focus-visible</h2>
-            {/* What the game is above the card, as on the real page's first visit (LinkScreen): a p there too. */}
+            {/* The big logo and what the game is above the card, as on the real page's first visit (LinkScreen): a p
+                there too. The copies of "Nowa gra" with the page's whole column (2, 2a, 2b, 5, 5b, 6) have the logo
+                as well; the states of the card alone do not. */}
             <div class="flex flex-col gap-6">
-              <GameIntro titleAs="p" class="pt-2" />
+              <GameLogo />
+              <GameIntro titleAs="p" />
               <RoomCard titleAs="h2" {...joinCard}>
                 <JoinForm linkToken={LINK_TOKEN} preview={{ idPrefix: "join-default" }} lang={lang} client:load />
               </RoomCard>
@@ -1675,7 +1685,8 @@ const CHAT_STATES: ChatState[] = [
               64. Gra w toku: prośba o wejście · hover · focus-visible
             </h2>
             <div class="flex flex-col gap-6">
-              <GameIntro titleAs="p" class="pt-2" />
+              <GameLogo />
+              <GameIntro titleAs="p" />
               <RoomCard titleAs="h2" {...requestCard}>
                 <JoinForm
                   linkToken={LINK_TOKEN}
@@ -1737,7 +1748,8 @@ const CHAT_STATES: ChatState[] = [
             {/* The guest's nick from their last game in this browser (S-14), as the real form fills it in after loading;
                 a preview never reads the browser's memory, so the nick is set here. */}
             <div class="flex flex-col gap-6">
-              <GameIntro titleAs="p" class="pt-2" />
+              <GameLogo />
+              <GameIntro titleAs="p" />
               <RoomCard titleAs="h2" {...joinCard}>
                 <JoinForm
                   linkToken={LINK_TOKEN}
@@ -3653,7 +3665,8 @@ const CHAT_STATES: ChatState[] = [
             {/* The nick from the link pages' short cookie after nick_taken; the page leaves out the error's own text. Still
                 the first visit, so what the game is stands above the card. */}
             <div class="flex flex-col gap-6">
-              <GameIntro titleAs="p" class="pt-2" />
+              <GameLogo />
+              <GameIntro titleAs="p" />
               <RoomCard titleAs="h2" {...joinCard}>
                 <JoinForm
                   linkToken={LINK_TOKEN}
@@ -3669,7 +3682,8 @@ const CHAT_STATES: ChatState[] = [
           <section id="return-offer-started" class="flex w-full max-w-lg flex-col gap-3">
             <h2 class="text-muted-foreground text-sm font-medium">124. Gra w toku: nick zajęty, prośba o powrót</h2>
             <div class="flex flex-col gap-6">
-              <GameIntro titleAs="p" class="pt-2" />
+              <GameLogo />
+              <GameIntro titleAs="p" />
               <RoomCard titleAs="h2" {...requestCard}>
                 <JoinForm
                   linkToken={LINK_TOKEN}
