@@ -8,6 +8,11 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, labeled]
+    # A PR that changes only what the reviewer leaves out of the diff (SKIPPED_PATHS in tools/pr-review/src/index.ts;
+    # change both together) has nothing to review, so it gets no run instead of a red "empty diff".
+    paths-ignore:
+      - "context/**"
+      - "**/package-lock.json"
 
 permissions:
   contents: read

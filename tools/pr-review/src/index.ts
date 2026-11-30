@@ -14,7 +14,8 @@ const MODEL = "claude-sonnet-5-5";
 // A hard cap per run. Measured on 2026-10-21: the sample diff about 0.05 USD, PR #10 without its documents about 0.20 USD
 // (88k tokens in: the second turn, which returns the JSON, sends the diff again).
 const MAX_BUDGET_USD = 0.5;
-// Documents and the lockfile are most of a PR's diff and say nothing about the code, so they are left out.
+// Documents and the lockfile are most of a PR's diff and say nothing about the code, so they are left out. The same
+// patterns are `paths-ignore` in .github/workflows/ai-review.yml (a PR with only these files gets no run): change both.
 const SKIPPED_PATHS = [/^context\//, /(^|\/)package-lock\.json$/];
 // The CI job passes the PR's title and description (PR_TITLE, PR_BODY); the description is clipped, it costs tokens on
 // every run.
