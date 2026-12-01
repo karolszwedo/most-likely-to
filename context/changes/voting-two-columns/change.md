@@ -32,6 +32,14 @@ prowadzącego A–C. Wybór Karola (01.12.2026): **1, M1, A**:
   całą szerokość pod nickami; kolorowe kropki graczy zostają na liście „Gracze”; czytnik ekranu dalej słyszy
   „zagłosował(a)” (`sr-only`); paleta własnego koloru po otwarciu rozciąga kafelek na całą szerokość.
 
+Dopisek Karola (01.12.2026): „możesz dać wybór? że można taki widok głosowania albo taki”. Decyzje:
+- **każdy gracz wybiera sam u siebie**: przełącznik „Kafelki | Lista” (jak „Koło | Paski” przy odsłonie) nad listą
+  przed głosem i nad listą „Gracze” po głosie, jeden wybór dla obu list, tak samo na telefonie i laptopie;
+  zapamiętany w tej przeglądarce (`localStorage`, wzór `src/lib/rooms/remembered-nick.ts`), nic nie idzie na serwer;
+- **na start kafelki w dwóch kolumnach**; „Lista” to dzisiejszy widok bez zmian (jeden wiersz na gracza, plakietka
+  „zagłosował(a)”);
+- przełącznik to nowy tekst w obu słownikach, nowa kontrolka w `/dev/ui-kitchen-sink` i stan w `/dev/room-states`.
+
 Dalej `/10x-plan voting-two-columns` (lżejszy cykl, bez research). Do sprawdzenia w planie: szerokość od `lg`
 (dziś głosowanie prowadzącego `lg:max-w-3xl`, gościa 512 px), testy e2e i jednostkowe, które szukają plakietki
 „zagłosował(a)”, `/dev/room-states` i `/dev/ui-kitchen-sink` (kafelek „zagłosował” jako nowy stan), oba języki.
