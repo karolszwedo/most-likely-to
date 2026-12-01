@@ -45,6 +45,13 @@ import {
 } from "@/lib/rooms/remembered-nick";
 import type { RoomView } from "@/lib/rooms/shared";
 import { cn } from "@/lib/utils";
+import {
+  browserLayoutStorage,
+  DEFAULT_VOTE_LAYOUT,
+  readVoteLayout,
+  rememberVoteLayout,
+  type VoteLayout,
+} from "@/lib/vote-layout";
 
 // Starting state for the dev previews (/dev/room-states with several screens on one page, /dev/room-window with one);
 // the real page never sets it. With a preview the screen makes no network call at all: no fetch, no channel, no
@@ -54,6 +61,9 @@ export interface ScreenPreview extends LivePreview, LobbyPreview, VotingPreview 
   idPrefix: string;
   // The reveal as if the player had picked this view with the toggle.
   resultView?: ResultView;
+  // The voting's two lists as if the player had picked this look with the toggle "Kafelki | Lista"; without it the
+  // default. A preview never reads or writes the browser's storage.
+  voteLayout?: VoteLayout;
   // A leader's buttons of the voting, the reveal or the skipped last question.
   host?: HostActionsPreview;
   // The notice of the co-host role (S-07) as if it had just changed to the view's leader: given (leader true) or taken.
@@ -251,6 +261,25 @@ function RoomContent({ roomId, initial, realtime, gifSearchKey, preview }: Props
   // "Koło" or "Paski" as this player picked it; null until they do. Here and not in RoundReveal, so the pick survives
   // the next round while the page lives. Never sent anywhere or stored.
   const [resultView, setResultView] = useState<ResultView | null>(preview?.resultView ?? null);
+  // "Kafelki" or "Lista" for the voting's two lists, as this player picked it (src/lib/vote-layout.ts). Here and not in
+  // RoundVoting, which mounts anew with every question, so the pick holds for the next ones; remembered in this browser
+  // alone, so it holds after a reload and in the next games too, and no other player sees it.
+  const [voteLayout, setVoteLayout] = useState<VoteLayout>(preview?.voteLayout ?? DEFAULT_VOTE_LAYOUT);
+  // Read after mounting, not in useState, so the first render matches the server's HTML, which knows no pick and has
+  // the default (as useNickField reads the remembered nick): a player who picked "Lista" sees the tiles for a moment
+  // after a reload. Never from a preview.
+  useEffect(() => {
+    if (isPreview) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one read of the browser's storage after hydration, which the server's render cannot see
+    setVoteLayout(readVoteLayout(browserLayoutStorage()));
+  }, [isPreview]);
+  const chooseVoteLayout = useCallback(
+    (next: VoteLayout) => {
+      setVoteLayout(next);
+      if (!isPreview) rememberVoteLayout(browserLayoutStorage(), next);
+    },
+    [isPreview],
+  );
   // The number of the round whose reveal reached this screen while it stood (the voting turned into the reveal in this
   // tab, or a phone that slept through the voting woke up on it: the result is new to that player too): only that reveal
   // comes in with the motion (RoundReveal's animate, reveal-motion.ts; AGENTS.md §UI). Never on the first render, so
@@ -524,6 +553,8 @@ function RoomContent({ roomId, initial, realtime, gifSearchKey, preview }: Props
         onRemove={remove}
         onColor={setColor}
         refreshes={refreshes}
+        layout={voteLayout}
+        onLayout={chooseVoteLayout}
         preview={preview}
         hostPreview={preview?.host}
       />

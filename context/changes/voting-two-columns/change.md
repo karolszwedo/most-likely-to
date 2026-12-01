@@ -53,6 +53,24 @@ w `src/components/room/surfaces.ts` (`TILE_LIST`, `TILE`, `CHOICE_TILE`), kompon
 (01.12) na `RoundVoting.tsx`, `CohostButton.tsx`, `RemovePlayerButton.tsx`, `PlayerColorPicker.tsx`, `surfaces.ts`:
 0 trafień.
 
+Dopisek Karola po zrzutach fazy 2 (01.12.2026, wieczór): „kurde, sam nie wiem. jednak zbyt pstrokata ta ramka”. Zielona
+obwódka z ✓ (wybór 1) odrzucona przed commitem fazy 2. Jego propozycja: skoro gra jest niebieska, kafelek każdego, kto
+zagłosował, na niebiesko, a gracz, na którego oddaję głos, dodatkowo ma ✓ w miejscu kółka radia, też na niebiesko. Do
+rozstrzygnięcia na galerii (wybiera Karol): niebieski „zagłosował” (pełne tło jak dziś wybrany `bg-accent`, cienka
+niebieska obwódka, lekki niebieski odcień), wygląd mojego wyboru poza ✓ (tło, obwódka, nic), czy ✓ po prawej znika, czy
+„Gracze” po głosie pokazują ✓ przy moim głosie (tylko w mojej karcie, jak „Twój głos: …”). Token `--voted` (zielony, faza 1
+`c23ee46`) i jego pary kontrastu zmienią się razem z wyborem.
+
+Niebieska galeria (01.12.2026; makiety CSS na prawdziwym ekranie fazy 2, scratchpad sesji `f5bc9fc6-…\blue\`): zestawy
+1–5, P1–P2, D1–D2. Wybór Karola: **2, P1, D1**:
+- kafelek gracza, który zagłosował: niebieskie tło (`--voted` = `oklch(0.3 0.06 277)`, odcień `--accent` odrobinę
+  ciemniejszy, bo na `--accent` cztery kolory graczy miały 2,73–3,00 przy progu 3), bez obwódki;
+- mój wybór: ✓ na jasnoniebieskim kółku (`primary-text`) w miejscu kółka radia i jasnoniebieska ramka 2 px, tło kafelka
+  bez zmian, więc wybrany i zagłosowany kafelek ma tło, ✓ i ramkę;
+- P1: ✓ po prawej przy zagłosowanych znika, ✓ znaczy tylko „mój wybór”;
+- D1: „Gracze” po głosie nie oznaczają mojego głosu (stoi w „Twój głos: …”).
+Zrzuty fazy 2 na tym wyglądzie (PL i EN, telefon i laptop): Karol „git jest” (01.12.2026), 2.6–2.8 potwierdzone.
+
 ## Charges (wstępny audyt, 01.12.2026)
 
 1. **Jedna kolumna kafelków** (`RoundVoting.tsx:382`, `TILE_LIST` = `flex flex-col`, i `:263` po głosie): każdy gracz to

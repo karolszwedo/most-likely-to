@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { CircleCheck, Eye, Hourglass, Send, SkipForward } from "lucide-react";
+import { CircleCheck, Eye, Hourglass, LayoutGrid, List, Send, SkipForward, type LucideIcon } from "lucide-react";
 import { ServerError } from "@/components/auth/ServerError";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -28,12 +28,15 @@ import { RoundCounter } from "@/components/room/RoundCounter";
 import { RoundQuestion } from "@/components/room/RoundQuestion";
 import { CHOICE_TILE, TILE, TILE_LIST } from "@/components/room/surfaces";
 import { useHydrated } from "@/components/room/useHydrated";
+import { ViewToggle } from "@/components/room/ViewToggle";
+import { ABSTAIN, PlayerTiles, VoteChoiceTiles } from "@/components/room/VotingTiles";
 import { useT, useTextState } from "@/lib/i18n/react";
 import { playerColors } from "@/lib/rooms/chart";
 import { forgetMyVote, recallMyVote, rememberMyVote, type MyVote } from "@/lib/rooms/my-vote";
 import { browserSessionStorage } from "@/lib/rooms/remembered-nick";
 import type { LobbyPlayer, RoomView, RoundView } from "@/lib/rooms/shared";
 import { cn } from "@/lib/utils";
+import type { VoteLayout } from "@/lib/vote-layout";
 
 type VotingRoundView = Extract<RoundView, { phase: "voting" }>;
 
@@ -77,18 +80,25 @@ interface Props {
   onRemove: (nick: string) => Promise<ActionOutcome>;
   // How many refreshed states the screen has had (useRoomState), for CohostButton and RemovePlayerButton.
   refreshes: number;
+  // The look of the form's list and of "Gracze" this player picked with the toggle "Kafelki | Lista"
+  // (src/lib/vote-layout.ts), and the pick of another: kept by RoomScreen, as this screen mounts anew with every
+  // question.
+  layout: VoteLayout;
+  onLayout: (next: VoteLayout) => void;
   preview?: VotingPreview;
   hostPreview?: HostActionsPreview;
 }
 
-// The radio button's value for an abstention; a player's radio carries the player's place in the list, so no nick can
-// clash with it. The choice itself is kept as the nick.
-const ABSTAIN = "abstain";
+// The toggle's two looks, in this order; their names are the dictionary's (t.round.voting.layouts).
+const LAYOUT_OPTIONS: readonly { value: VoteLayout; Icon: LucideIcon }[] = [
+  { value: "tiles", Icon: LayoutGrid },
+  { value: "list", Icon: List },
+];
 
-// An option of the vote, laid out as a player's row: a tile that shows the choice and the keyboard focus of its radio
-// (the radio itself has no outline of its own). The radio is the light Blurple (primary-text): the chosen tile is
-// bg-accent, on which the button's primary measures 2.72:1, under WCAG's 3:1 (scripts/contrast.mjs, primary-text on
-// accent). RADIO and CHOICE_LABEL are exported for the states' matrix (/dev/ui-kitchen-sink).
+// An option of the vote in the look "Lista", laid out as a player's row: a tile that shows the choice and the keyboard
+// focus of its radio (the radio itself has no outline of its own). The radio is the light Blurple (primary-text): the
+// chosen tile is bg-accent, on which the button's primary measures 2.72:1, under WCAG's 3:1 (scripts/contrast.mjs,
+// primary-text on accent). RADIO and CHOICE_LABEL are exported for the states' matrix (/dev/ui-kitchen-sink).
 const CHOICE_ROW = `${PLAYER_ROW} ${CHOICE_TILE}`;
 export const RADIO = "accent-primary-text size-4 shrink-0 outline-none";
 export const CHOICE_LABEL = "min-w-0 flex-1 cursor-pointer py-2.5 wrap-anywhere";
@@ -131,7 +141,9 @@ function PlayerBadges({
 // leader let in since then (S-08) sees the question with a note instead of the form, stands among the players marked
 // "od następnego pytania", and votes from the next question on. The own vote stays on the screen after a reload in the
 // same tab (S-04, decision D1): only this tab's sessionStorage knows it (my-vote.ts), the server says only "Głos oddany".
-// Above the question, in every state of the round, "Pytanie N z T" (RoundCounter, game-length).
+// Above the question, in every state of the round, "Pytanie N z T" (RoundCounter, game-length). The form's list and
+// "Gracze" are tiles in two columns (VotingTiles) or rows as before, as this player picked with the toggle "Kafelki |
+// Lista" over them (voting-two-columns), one pick for both.
 export default function RoundVoting({
   roomId,
   view,
@@ -147,6 +159,8 @@ export default function RoundVoting({
   onColor,
   onRemove,
   refreshes,
+  layout,
+  onLayout,
   preview,
   hostPreview,
 }: Props) {
@@ -252,15 +266,37 @@ export default function RoundVoting({
     </div>
   );
 
+  // "Kafelki | Lista" over the form's list and over "Gracze": at the right end of the heading's line, as "Koło | Paski"
+  // by "Wynik" (RoundReveal), under the heading when the line is too narrow.
+  const layoutToggle = (
+    <ViewToggle
+      label={t.round.voting.layoutToggle}
+      options={LAYOUT_OPTIONS.map(({ value, Icon }) => ({ value, Icon, text: t.round.voting.layouts[value] }))}
+      value={layout}
+      onChange={onLayout}
+    />
+  );
+
   // Every player, a latecomer too: one let in during this question has a grey "od następnego pytania" and never the
   // vote's badge. Each with the dot of the player's stored colour (playerColors), as in the lobby and the reveal; the
-  // form's list has none.
-  const players = (
-    <section aria-labelledby={`${idPrefix}players-heading`} className="flex flex-col gap-3">
-      <h2 id={`${idPrefix}players-heading`} className="text-sm font-medium">
-        {t.round.voting.playersHeading(view.players.length)}
-      </h2>
-      <ul className={TILE_LIST}>
+  // form's list has none. As tiles (PlayerTiles) or as rows.
+  const playerList =
+    layout === "tiles" ? (
+      <PlayerTiles
+        view={view}
+        eligible={eligible}
+        voted={voted}
+        colors={colors}
+        picker={picker}
+        cohostHintId={cohostHintId}
+        onCohost={onCohost}
+        onRemove={onRemove}
+        refreshes={refreshes}
+        roleSwitch={preview?.roleSwitch}
+        removal={preview?.removal}
+      />
+    ) : (
+      <ul className={TILE_LIST} data-layout="list">
         {view.players.map((player) => {
           const mayVote = eligible.has(player.nick);
           const color = colors.get(player.nick);
@@ -327,6 +363,17 @@ export default function RoundVoting({
           );
         })}
       </ul>
+    );
+
+  const players = (
+    <section aria-labelledby={`${idPrefix}players-heading`} className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id={`${idPrefix}players-heading`} className="text-sm font-medium">
+          {t.round.voting.playersHeading(view.players.length)}
+        </h2>
+        {layoutToggle}
+      </div>
+      {playerList}
       {status}
       <p className="text-muted-foreground text-sm">{t.round.voting.colorHint}</p>
       {isHost && view.players.some((player) => !player.host) && (
@@ -377,66 +424,86 @@ export default function RoundVoting({
   } else {
     body = (
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
-        <FieldSet className="min-w-0 gap-3">
-          <FieldLegend variant="label">{t.round.voting.legend}</FieldLegend>
-          <ul className={TILE_LIST}>
-            {candidates.map((player, index) => {
-              const id = `${idPrefix}vote-${index}`;
-              const badgesId = `${id}-badges`;
-              const isMe = player.nick === view.me;
-              const hasBadges = player.host || player.cohost || isMe || voted.has(player.nick);
-              return (
-                <li key={player.nick} className={CHOICE_ROW}>
+        {/* The legend and the toggle on one line that wraps, as "Gracze" and the toggle: a floated legend is not the
+            one a fieldset draws over its top edge (HTML's rendered legend), so it stands in the fieldset's flex line
+            like any child, and as its first legend it still names the group of radios. The rest under them. */}
+        <FieldSet className="min-w-0 flex-row flex-wrap items-center justify-between gap-3">
+          <FieldLegend variant="label" className="float-left mb-0">
+            {t.round.voting.legend}
+          </FieldLegend>
+          {layoutToggle}
+          <div className="flex w-full min-w-0 flex-col gap-3">
+            {layout === "tiles" ? (
+              <VoteChoiceTiles
+                candidates={candidates}
+                me={view.me}
+                voted={voted}
+                idPrefix={idPrefix}
+                choice={choice}
+                onChoose={choose}
+                errorId={missingChoice ? choiceErrorId : null}
+              />
+            ) : (
+              <ul className={TILE_LIST} data-layout="list">
+                {candidates.map((player, index) => {
+                  const id = `${idPrefix}vote-${index}`;
+                  const badgesId = `${id}-badges`;
+                  const isMe = player.nick === view.me;
+                  const hasBadges = player.host || player.cohost || isMe || voted.has(player.nick);
+                  return (
+                    <li key={player.nick} className={CHOICE_ROW}>
+                      <input
+                        type="radio"
+                        id={id}
+                        name={`${idPrefix}vote`}
+                        value={index}
+                        checked={choice === player.nick}
+                        onChange={() => {
+                          choose(player.nick);
+                        }}
+                        aria-describedby={describedBy(hasBadges && badgesId, missingChoice && choiceErrorId)}
+                        aria-invalid={missingChoice || undefined}
+                        className={RADIO}
+                      />
+                      <label htmlFor={id} className={CHOICE_LABEL}>
+                        {player.nick}
+                      </label>
+                      {hasBadges && (
+                        <span id={badgesId} className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                          <PlayerBadges
+                            player={player}
+                            cohost={player.cohost}
+                            isMe={isMe}
+                            hasVoted={voted.has(player.nick)}
+                          />
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+                <li className={CHOICE_ROW}>
                   <input
                     type="radio"
-                    id={id}
+                    id={`${idPrefix}vote-abstain`}
                     name={`${idPrefix}vote`}
-                    value={index}
-                    checked={choice === player.nick}
+                    value={ABSTAIN}
+                    checked={choice === null}
                     onChange={() => {
-                      choose(player.nick);
+                      choose(null);
                     }}
-                    aria-describedby={describedBy(hasBadges && badgesId, missingChoice && choiceErrorId)}
+                    aria-describedby={describedBy(missingChoice && choiceErrorId)}
                     aria-invalid={missingChoice || undefined}
                     className={RADIO}
                   />
-                  <label htmlFor={id} className={CHOICE_LABEL}>
-                    {player.nick}
+                  <label htmlFor={`${idPrefix}vote-abstain`} className="min-w-0 flex-1 cursor-pointer py-2.5">
+                    {t.round.voting.abstain}
                   </label>
-                  {hasBadges && (
-                    <span id={badgesId} className="flex shrink-0 flex-wrap justify-end gap-1.5">
-                      <PlayerBadges
-                        player={player}
-                        cohost={player.cohost}
-                        isMe={isMe}
-                        hasVoted={voted.has(player.nick)}
-                      />
-                    </span>
-                  )}
                 </li>
-              );
-            })}
-            <li className={CHOICE_ROW}>
-              <input
-                type="radio"
-                id={`${idPrefix}vote-abstain`}
-                name={`${idPrefix}vote`}
-                value={ABSTAIN}
-                checked={choice === null}
-                onChange={() => {
-                  choose(null);
-                }}
-                aria-describedby={describedBy(missingChoice && choiceErrorId)}
-                aria-invalid={missingChoice || undefined}
-                className={RADIO}
-              />
-              <label htmlFor={`${idPrefix}vote-abstain`} className="min-w-0 flex-1 cursor-pointer py-2.5">
-                {t.round.voting.abstain}
-              </label>
-            </li>
-          </ul>
-          {missingChoice && <FieldError id={choiceErrorId}>{t.round.voting.missingChoice}</FieldError>}
-          {status}
+              </ul>
+            )}
+            {missingChoice && <FieldError id={choiceErrorId}>{t.round.voting.missingChoice}</FieldError>}
+            {status}
+          </div>
         </FieldSet>
 
         <ServerError message={voteError} />

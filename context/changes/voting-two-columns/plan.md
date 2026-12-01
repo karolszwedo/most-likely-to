@@ -2,9 +2,11 @@
 
 ## Overview
 
-Gracze narzekają, że na telefonie ekran głosowania jest długi i trzeba przewijać do „Zagłosuj” (propozycja graczy, 01.12.2026). Obie listy nicków ekranu głosowania (wybór przed głosem i „Gracze” po głosie, także u spóźnionego) stają się kafelkami w dwóch kolumnach. Kafelki pokazują, kto zagłosował, zieloną obwódką i ✓ w zielonym kółku zamiast napisu „zagłosował(a)”. Role „host”, „współhost” i „ty” są małym szarym podpisem pod nickiem. Przyciski prowadzącego stoją w drugim wierszu kafelka. Każdy gracz może u siebie przełączyć „Kafelki | Lista”: „Lista” to dzisiejszy widok bez zmian, a wybór pamięta przeglądarka.
+Gracze narzekają, że na telefonie ekran głosowania jest długi i trzeba przewijać do „Zagłosuj” (propozycja graczy, 01.12.2026). Obie listy nicków ekranu głosowania (wybór przed głosem i „Gracze” po głosie, także u spóźnionego) stają się kafelkami w dwóch kolumnach. Kafelki pokazują, kto zagłosował, niebieskim tłem zamiast napisu „zagłosował(a)”, a mój wybór ma ✓ w miejscu kółka radia i jasnoniebieską ramkę. Role „host”, „współhost” i „ty” są małym szarym podpisem pod nickiem. Przyciski prowadzącego stoją w drugim wierszu kafelka. Każdy gracz może u siebie przełączyć „Kafelki | Lista”: „Lista” to dzisiejszy widok bez zmian, a wybór pamięta przeglądarka.
 
 Lżejszy cykl: same ekrany i teksty, bez bazy, bez `src/lib/rooms/` i `src/pages/api/rooms/`. Zmiana dotyka `tests/`, więc i tak idzie przez PR z zielonym CI.
+
+**Zmiana wyglądu po zrzutach fazy 2 (Karol, 01.12.2026):** zielona obwódka z ✓ przy każdym, kto zagłosował (wybór 1 z galerii 1), okazała się „zbyt pstrokata”. Z niebieskiej galerii Karol wybrał **2, P1, D1**: kafelek zagłosowanego ma niebieskie tło (`bg-voted`, bez obwódki i bez ✓ po prawej), mój wybór w formie ma ✓ na jasnoniebieskim kółku w miejscu kółka radia i jasnoniebieską ramkę 2 px (`primary-text`), a „Gracze” po głosie nie oznaczają mojego głosu (stoi w „Twój głos: …”). Token `--voted` z fazy 1 zmienia wartość z zielonej na `oklch(0.3 0.06 277)`: odcień `--accent`, odrobinę ciemniejszy, bo na samym `--accent` cztery kolory graczy spadają poniżej 3:1 (2,73–3,00). Opisy wyglądu niżej są już według tego wyboru; zielone wartości i `VOTED_MARK` zostały tylko w historii (`c23ee46`).
 
 ## Current State Analysis
 
@@ -22,7 +24,7 @@ Lżejszy cykl: same ekrany i teksty, bez bazy, bez `src/lib/rooms/` i `src/pages
 
 ## Desired End State
 
-Na telefonie (390 px) gość z 8 graczami widzi formę głosu w dwóch kolumnach: 4 rzędy kafelków, „Wstrzymuję się” na całą szerokość pod nimi, „Zagłosuj” bez długiego przewijania. Po głosie lista „Gracze” też ma dwie kolumny, a każdy gracz w niej ma swoją kolorową kropkę. Kafelek gracza, który zagłosował, ma zieloną obwódkę i ✓ w zielonym kółku po prawej. Czytnik ekranu dalej słyszy przy nim „zagłosował(a)”. Wybrany i zagłosowany kafelek ma naraz `bg-accent` z kropką radia i zieloną obwódkę z ✓. Pod nickiem jest szary podpis ról („host · ty”, „współhost”, „od następnego pytania”). U prowadzącego po głosie drugi wiersz kafelka ma „+ współhost” i „✕” bez słowa. Kafelek rozciąga się na całą szerokość, gdy jest w nim otwarta paleta, pytanie o usunięcie albo błąd.
+Na telefonie (390 px) gość z 8 graczami widzi formę głosu w dwóch kolumnach: 4 rzędy kafelków, „Wstrzymuję się” na całą szerokość pod nimi, „Zagłosuj” bez długiego przewijania. Po głosie lista „Gracze” też ma dwie kolumny, a każdy gracz w niej ma swoją kolorową kropkę. Kafelek gracza, który zagłosował, ma niebieskie tło (`bg-voted`). Czytnik ekranu dalej słyszy przy nim „zagłosował(a)”. Mój wybór ma ✓ na jasnoniebieskim kółku w miejscu kółka radia i jasnoniebieską ramkę, więc wybrany i zagłosowany kafelek ma naraz niebieskie tło, ✓ i ramkę. Pod nickiem jest szary podpis ról („host · ty”, „współhost”, „od następnego pytania”). U prowadzącego po głosie drugi wiersz kafelka ma „+ współhost” i „✕” bez słowa. Kafelek rozciąga się na całą szerokość, gdy jest w nim otwarta paleta, pytanie o usunięcie albo błąd.
 
 Nad listą przed głosem i nad „Gracze” po głosie stoi przełącznik „Kafelki | Lista” („Tiles | List”), jeden wybór dla obu list. Na start są kafelki. „Lista” to dzisiejszy widok co do piksela. Wybór zostaje po odświeżeniu, w następnych pytaniach i w następnych grach w tej przeglądarce. Inni gracze go nie widzą. Na laptopie są wszędzie dwie kolumny, także w szerszej kolumnie prowadzącego.
 
@@ -35,7 +37,8 @@ Sprawdzenie: bramka (`npm run lint`, `npx astro check`, `npm test`, `npm run bui
 - `toContainText("zagłosował(a)")` liczy też tekst `sr-only`, więc `rejoin.spec.ts` przejdzie w obu widokach bez zmian.
 - `ServerError` ma atrybut `data-server-error` (`src/components/auth/ServerError.tsx`), więc kafelek może się rozciągnąć klasą `has-[[data-server-error]]:col-span-2` bez nowego stanu w `RoundVoting`.
 - `FieldLegend` to `<legend>` (`src/components/ui/field.tsx:28`). Musi zostać pierwszym dzieckiem `FieldSet`, bo daje nazwę grupie radiów.
-- Ikona ✓ na zielonym kółku ma kolor `background` (pomiar 9,92). Nowy token `voted-foreground` nie jest potrzebny, a tło gry nie dostaje ósmego miejsca (AGENTS.md, `theme-color`).
+- Ikona ✓ mojego wyboru ma kolor `background` na kółku `primary-text` (pomiar 7,99). Nowy token na ✓ nie jest potrzebny, a tło gry nie dostaje ósmego miejsca (AGENTS.md, `theme-color`).
+- Pomiar niebieskiego (01.12, po zrzutach fazy 2): na `--accent` kropki graczy `chart-5`, `chart-8`, `chart-16`, `chart-19` mają 3,00, 2,78, 2,73, 2,74 (próg 3). `--voted` `oklch(0.3 0.06 277)`: najsłabsza `chart-16` 3,03, `input` 3,0+, `muted-foreground` i `primary-text` powyżej 4,5.
 
 ## What We're NOT Doing
 
@@ -83,8 +86,9 @@ Kolor „zagłosował”, klasy kafelków, zapamiętany wybór widoku z testem j
 **Contract**:
 
 - `TILE_GRID`: lista dwóch kolumn z tym samym odstępem co `TILE_LIST` (`grid grid-cols-2 gap-2`). Lista dalej jest `<ul>` z `<li>`.
-- `VOTED_TILE`: linia 2 px w kolorze `voted` po wewnętrznej krawędzi kafelka (np. `outline-2 -outline-offset-2 outline-voted`, nie `ring`). Musi żyć razem z pierścieniem fokusu `CHOICE_TILE` (`ring-3`) i z `bg-accent` wybranego kafelka, a cień `shadow-card` zostaje.
-- `VOTED_MARK`: kółko `bg-voted` z ✓ w kolorze `background` (`text-background`), około 20 px, po prawej stronie kafelka.
+- `VOTED_TILE`: niebieskie tło `bg-voted` zamiast `bg-card` (po wyborze 2, P1, D1; `cn()` scala je z `TILE`). W fazie 1 była tu zielona linia i `VOTED_MARK`; faza 2 je zastąpiła.
+- `CHOICE_GRID_TILE` (faza 2): kafelek opcji w siatce. Zaznaczony dostaje linię 2 px `primary-text` po wewnętrznej krawędzi (`outline`, nie `ring`), tło zostaje (`card` albo `voted`), fokus jak w `CHOICE_TILE` (`ring-3`).
+- `TICK_BOX`, `TICK_RADIO`, `TICK_MARK` (faza 2): radio rysowane przez grę, puste kółko `border-input`, zaznaczone ✓ (`Check`, `text-background`) na kółku `primary-text`. Input zostaje prawdziwym radiem.
 - `TILE_STRETCH`: rozciągnięcie kafelka na obie kolumny (`col-span-2`), także w wariantach `has-[[data-server-error]]:` i `has-[[data-asking]]:`.
 - Komentarz w nagłówku pliku mówi, że kafelki głosowania mają dwie kolumny i skąd ta decyzja (Karol 01.12.2026, galeria 1, M1, A).
 
@@ -167,8 +171,8 @@ Obie listy ekranu głosowania w dwóch kolumnach kafelków według wyboru Karola
 
 **Contract**:
 
-- **Forma przed głosem (`layout === "tiles"`):** `<ul>` z `TILE_GRID`, kafelek `CHOICE_TILE`. W kafelku radio (`RADIO`), pod nickiem podpis ról w `text-muted-foreground text-xs`, a przy zagłosowanym graczu `VOTED_TILE` i `VOTED_MARK` po prawej. Bez kolorowych kropek, jak dziś. Dotknięcie gdziekolwiek w kafelku zaznacza radio. Nazwa radia to sam nick. Podpis ról i tekst `sr-only` `t.round.badges.voted` są jego opisem (`aria-describedby`, jak `badgesId` dziś). „Wstrzymuję się” to ostatni kafelek z `TILE_STRETCH`, bez zmian w nazwie i zachowaniu.
-- **„Gracze” po głosie i u spóźnionego:** `<ul>` z `TILE_GRID`, kafelek `TILE`. Pierwszy wiersz: kropka koloru (u siebie `ColorDotButton`), nick z podpisem ról, ✓ po prawej przy tym, kto zagłosował (`VOTED_TILE`, `VOTED_MARK`, `sr-only` „zagłosował(a)”; nigdy u spóźnionego wpuszczonego w tej rundzie). Podpis ról: „host”, „współhost” (tylko gdy nie stoi przełącznik hosta, jak dziś `cohost && !switchShown`), „ty”, „od następnego pytania”, złączone „ · ”.
+- **Forma przed głosem (`layout === "tiles"`):** `<ul>` z `TILE_GRID`, kafelek `CHOICE_GRID_TILE`. W kafelku radio z ✓ (`TICK_RADIO`), pod nickiem podpis ról w `text-muted-foreground text-xs`, a przy zagłosowanym graczu `VOTED_TILE` (niebieskie tło, bez znaku). Bez kolorowych kropek, jak dziś. Dotknięcie gdziekolwiek w kafelku zaznacza radio. Nazwa radia to sam nick. Podpis ról i tekst `sr-only` `t.round.badges.voted` są jego opisem (`aria-describedby`, jak `badgesId` dziś). „Wstrzymuję się” to ostatni kafelek z `TILE_STRETCH`, bez zmian w nazwie i zachowaniu.
+- **„Gracze” po głosie i u spóźnionego:** `<ul>` z `TILE_GRID`, kafelek `TILE`. Pierwszy wiersz: kropka koloru (u siebie `ColorDotButton`), nick z podpisem ról; kto zagłosował, ma niebieskie tło (`VOTED_TILE`, `sr-only` „zagłosował(a)”; nigdy u spóźnionego wpuszczonego w tej rundzie). Mój głos nie ma tu znaku (D1). Podpis ról: „host”, „współhost” (tylko gdy nie stoi przełącznik hosta, jak dziś `cohost && !switchShown`), „ty”, „od następnego pytania”, złączone „ · ”.
 - **Drugi wiersz u prowadzącego (wariant A):** pod nickiem `CohostButton` (bez zmian) i `RemovePlayerButton` w wersji samej ikony „✕”. `RemovePlayerButton` dostaje prop np. `iconOnly`: bez słowa „usuń” w spoczynku, `aria-label` `texts.label(nick)` bez zmian, ta sama szerokość pustego zastępnika przy pytaniu. Pytanie „Na pewno usunąć <nick>?” z „Anuluj” wygląda jak dziś. Opakowanie pytania dostaje `data-asking`. Wiersz znika, gdy nie ma w nim żadnego przycisku (host u siebie, współhost przy hoście).
 - **Rozciąganie:** kafelek dostaje `TILE_STRETCH`, gdy ma otwartą paletę (`picker.open` przy własnym kafelku), pytanie o usunięcie (`data-asking`) albo błąd (`data-server-error` z `CohostButton`, `RemovePlayerButton` lub palety). Wtedy zajmuje obie kolumny, a reszta kafelków przesuwa się niżej.
 - Kafelki w jednym rzędzie siatki mają równą wysokość (domyślne `stretch`), długi nick (20 znaków) łamie się w swojej połówce (`wrap-anywhere`).
@@ -213,7 +217,7 @@ Nowe stany w podglądach, reguła w AGENTS.md, test e2e przełącznika z próbny
 **Contract**:
 
 - `/dev/room-states`: istniejące stany `vote-*`, `latecomer-*-vote`, `cohost-vote-*`, `cohost-host-error` i `color-vote` pokazują kafelki (to też sprawdzenie rozciągania przy błędzie i palecie). Nowe: `vote-guest-list` (gość przed głosem w „Liście”, `voteLayout: "list"`), `vote-host-voted-list` (host po głosie w „Liście”) i `vote-host-remove-confirm` (host po głosie w kafelkach, `removal: { nick, confirming: true }`, kafelek rozciągnięty).
-- `/dev/ui-kitchen-sink`: wiersz `ViewToggle` (domyślny z jedną wciśniętą pigułką, najechanie, fokus; wyłączony, błąd, pusty i ładowanie jako „Nie dotyczy” z powodem) oraz stan kafelka wyboru „zagłosował” (`VOTED_TILE` z `VOTED_MARK`, sam i razem z wybranym `bg-accent`). Klasy z ich modułów, nie przepisane.
+- `/dev/ui-kitchen-sink`: wiersz `ViewToggle` (domyślny z jedną wciśniętą pigułką, najechanie, fokus; wyłączony, błąd, pusty i ładowanie jako „Nie dotyczy” z powodem) oraz kafelki opcji w siatce (`CHOICE_GRID_TILE` z `TICK_RADIO`): pusty, wybrany (✓ i ramka), zagłosowany (`VOTED_TILE`), wybrany i zagłosowany naraz, fokus. Klasy z ich modułów, nie przepisane.
 - `/dev/room-window` bez nowych stanów: przełącznik nie zmienia okna. Zrzuty z 8 graczami biorę z istniejących `vote-guest-eight`, `vote-guest-eight-after` i `vote-host-eight`.
 
 #### 2. Reguła dla następnego agenta
@@ -222,7 +226,7 @@ Nowe stany w podglądach, reguła w AGENTS.md, test e2e przełącznika z próbny
 
 **Intent**: Następny agent wie, że listy głosowania stoją w dwóch kolumnach i jak gra pokazuje, kto zagłosował.
 
-**Contract**: Jeden punkt w „## UI”: listy ekranu głosowania (forma i „Gracze” w trakcie pytania) to kafelki w dwóch kolumnach (`TILE_GRID`), chyba że gracz wybrał „Lista” (`ViewToggle`, zapis w `src/lib/vote-layout.ts`, tylko w przeglądarce). Kto zagłosował, pokazuje obwódka i ✓ w kolorze `voted` z tekstem `sr-only`, nigdy widoczna plakietka ze słowem w kafelku. Nazwa radia to sam nick. Przełącznik widoku gry to zawsze `ViewToggle`.
+**Contract**: Jeden punkt w „## UI”: listy ekranu głosowania (forma i „Gracze” w trakcie pytania) to kafelki w dwóch kolumnach (`TILE_GRID`), chyba że gracz wybrał „Lista” (`ViewToggle`, zapis w `src/lib/vote-layout.ts`, tylko w przeglądarce). Kto zagłosował, pokazuje niebieskie tło `bg-voted` z tekstem `sr-only`, nigdy widoczna plakietka ze słowem ani drugi ✓ w kafelku: ✓ znaczy tylko „mój wybór” (w miejscu kółka radia, z jasnoniebieską ramką). Nazwa radia to sam nick. Przełącznik widoku gry to zawsze `ViewToggle`.
 
 #### 3. Test e2e przełącznika
 
@@ -278,8 +282,8 @@ Nowe stany w podglądach, reguła w AGENTS.md, test e2e przełącznika z próbny
 ### Manual Testing Steps:
 
 1. `/dev/room-window?state=vote-guest-eight` w oknie telefonu 390 px: dwie kolumny, „Wstrzymuję się” na całą szerokość, „Zagłosuj” blisko.
-2. Wybierz kafelek zagłosowanego gracza: `bg-accent` z kropką radia i zieloną obwódką z ✓ naraz.
-3. Tab po radiach: pierścień fokusu widać obok zielonej obwódki.
+2. Wybierz kafelek zagłosowanego gracza: niebieskie tło, ✓ w miejscu kółka i jasnoniebieska ramka naraz.
+3. Tab po radiach: pierścień fokusu widać wokół ramki wyboru.
 4. `vote-host-remove-confirm` i `color-vote`: kafelek na całą szerokość.
 5. Przełącz na „Lista”: dzisiejszy widok. Przełącz z powrotem na „Kafelki”.
 6. Wszystko z `?lang=en`: „Tiles | List”, podpis „host · you”.
@@ -308,30 +312,30 @@ Brak migracji. Nowy klucz `mlt-vote-layout` w `localStorage` powstaje dopiero pr
 
 #### Automated
 
-- [x] 1.1 Lint przechodzi z nowymi parami kontrastu: `npm run lint`
-- [x] 1.2 Typy przechodzą: `npx astro check`
-- [x] 1.3 Testy jednostkowe przechodzą, w tym nowy `tests/unit/vote-layout.test.ts`: `npm test`
-- [x] 1.4 Build przechodzi: `npm run build`
+- [x] 1.1 Lint przechodzi z nowymi parami kontrastu: `npm run lint` — c23ee46
+- [x] 1.2 Typy przechodzą: `npx astro check` — c23ee46
+- [x] 1.3 Testy jednostkowe przechodzą, w tym nowy `tests/unit/vote-layout.test.ts`: `npm test` — c23ee46
+- [x] 1.4 Build przechodzi: `npm run build` — c23ee46
 
 #### Manual
 
-- [x] 1.5 Odsłona w `/dev/room-states` wygląda tak samo jak przed zmianą („Koło | Paski” w tym samym miejscu i stanie)
+- [x] 1.5 Odsłona w `/dev/room-states` wygląda tak samo jak przed zmianą („Koło | Paski” w tym samym miejscu i stanie) — c23ee46
 
 ### Phase 2: Kafelki na ekranie głosowania
 
 #### Automated
 
-- [ ] 2.1 Lint przechodzi: `npm run lint`
-- [ ] 2.2 Typy przechodzą: `npx astro check`
-- [ ] 2.3 Testy jednostkowe przechodzą: `npm test`
-- [ ] 2.4 Build przechodzi: `npm run build`
-- [ ] 2.5 Lista testów e2e dalej się buduje: `npx playwright test --list`
+- [x] 2.1 Lint przechodzi: `npm run lint`
+- [x] 2.2 Typy przechodzą: `npx astro check`
+- [x] 2.3 Testy jednostkowe przechodzą: `npm test`
+- [x] 2.4 Build przechodzi: `npm run build`
+- [x] 2.5 Lista testów e2e dalej się buduje: `npx playwright test --list`
 
 #### Manual
 
-- [ ] 2.6 `/dev/room-window?state=vote-guest-eight` na telefonie (390 px): forma w dwóch kolumnach, „Zagłosuj” widać bez długiego przewijania
-- [ ] 2.7 `/dev/room-window?state=vote-host-eight`: „Gracze” w dwóch kolumnach z ✓, podpisem „host · ty” i drugim wierszem „+ współhost” „✕”
-- [ ] 2.8 Przełącznik „Kafelki | Lista” zmienia obie listy, a „Lista” wygląda jak dziś
+- [x] 2.6 `/dev/room-window?state=vote-guest-eight` na telefonie (390 px): forma w dwóch kolumnach, „Zagłosuj” widać bez długiego przewijania
+- [x] 2.7 `/dev/room-window?state=vote-host-eight`: „Gracze” w dwóch kolumnach z ✓, podpisem „host · ty” i drugim wierszem „+ współhost” „✕”
+- [x] 2.8 Przełącznik „Kafelki | Lista” zmienia obie listy, a „Lista” wygląda jak dziś
 
 ### Phase 3: Podglądy, test e2e i zrzuty
 
