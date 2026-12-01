@@ -1,15 +1,14 @@
-import { ChartBarDecreasing, ChartPie } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ChartBarDecreasing, ChartPie, type LucideIcon } from "lucide-react";
 import { afterRoundActions, HostActions, type HostActionsPreview } from "@/components/room/HostActions";
 import QuestionReaction, { type QuestionReactionPreview, type Reaction } from "@/components/room/QuestionReaction";
 import type { ActionOutcome } from "@/components/room/room-actions";
 import { ResultPie, ResultTable } from "@/components/room/ResultTable";
 import { isLastQuestion, LastQuestionNote, RoundCounter } from "@/components/room/RoundCounter";
 import { RoundQuestion } from "@/components/room/RoundQuestion";
+import { ViewToggle } from "@/components/room/ViewToggle";
 import { useT } from "@/lib/i18n/react";
 import { playerColors, resultViews, type ResultView } from "@/lib/rooms/chart";
 import type { RoomView, RoundView } from "@/lib/rooms/shared";
-import { cn } from "@/lib/utils";
 
 type RevealedRoundView = Extract<RoundView, { phase: "revealed" }>;
 
@@ -38,10 +37,10 @@ interface Props {
   reactionPreview?: QuestionReactionPreview;
 }
 
-// The toggle's two views; their names are the dictionary's (t.round.reveal.views).
-const VIEW_OPTIONS: { view: ResultView; Icon: typeof ChartPie }[] = [
-  { view: "pie", Icon: ChartPie },
-  { view: "bars", Icon: ChartBarDecreasing },
+// The toggle's two views, in this order; their names are the dictionary's (t.round.reveal.views).
+const VIEW_OPTIONS: readonly { value: ResultView; Icon: LucideIcon }[] = [
+  { value: "pie", Icon: ChartPie },
+  { value: "bars", Icon: ChartBarDecreasing },
 ];
 
 // The reveal (PRD FR-009; decision D3: always the counts, also after one vote): every player, most votes first, a tie
@@ -101,29 +100,12 @@ export default function RoundReveal({
             {t.round.reveal.heading}
           </h2>
           {toggle && (
-            // A pill around the two pills, as every button of the game (game-restyle).
-            <div
-              role="group"
-              aria-label={t.round.reveal.viewToggle}
-              className="inline-flex gap-0.5 rounded-full border p-0.5"
-            >
-              {VIEW_OPTIONS.map(({ view: option, Icon }) => (
-                <Button
-                  key={option}
-                  type="button"
-                  size="sm"
-                  variant={shown === option ? "secondary" : "ghost"}
-                  aria-pressed={shown === option}
-                  className={cn(shown !== option && "text-muted-foreground")}
-                  onClick={() => {
-                    onChooseView(option);
-                  }}
-                >
-                  <Icon />
-                  {t.round.reveal.views[option]}
-                </Button>
-              ))}
-            </div>
+            <ViewToggle
+              label={t.round.reveal.viewToggle}
+              options={VIEW_OPTIONS.map(({ value, Icon }) => ({ value, Icon, text: t.round.reveal.views[value] }))}
+              value={shown}
+              onChange={onChooseView}
+            />
           )}
         </div>
 

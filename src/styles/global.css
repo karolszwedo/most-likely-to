@@ -30,6 +30,9 @@
   --border: oklch(0.8576 0 0);
   --input: oklch(0.9067 0 0);
   --ring: oklch(0.4891 0 0);
+  /* "Zagłosował" on the voting's tiles; the same hue as in .dark, darker for a light background (at least 3:1 on its
+     card, accent and background). */
+  --voted: oklch(0.48 0.12 158);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -89,6 +92,11 @@
   --border: oklch(0.325 0.012 265);
   --input: oklch(0.59 0.016 265);
   --ring: oklch(0.84 0.08 277);
+  /* Who has voted, on the voting's tiles (voting-two-columns, Karol's pick 1 of 2026-12-01): the tile's 2 px line and
+     the round mark under its ✓ (VOTED_TILE, VOTED_MARK in src/components/room/surfaces.ts). Green, as the game had no
+     colour for "done" and the chosen tile is already bg-accent; the ✓ on it is --background. Its pairs (the line on
+     card, accent and background, the ✓ on the mark) are rows of scripts/contrast.mjs. */
+  --voted: oklch(0.8 0.14 158);
   /* D1: cards and the room's panels lie flat on the page with a soft shadow instead of an outline. */
   --shadow-card: 0 1px 2px oklch(0 0 0 / 0.35), 0 10px 28px -8px oklch(0 0 0 / 0.55);
   /* 1–20: the players' colours (S-18; Karol's pick "Stonowana", 2026-10-31): the slices of the reveal pie, the dots
@@ -157,6 +165,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-voted: var(--voted);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);

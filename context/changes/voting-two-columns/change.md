@@ -1,7 +1,7 @@
 ---
 change_id: voting-two-columns
 title: Krótszy ekran głosowania na telefonie, nicki w dwóch kolumnach
-status: new
+status: implementing
 created: 2026-12-01
 updated: 2026-12-01
 archived_at: null

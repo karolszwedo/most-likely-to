@@ -14,6 +14,8 @@ export const round: Messages["round"] = {
   },
   voting: {
     playersHeading: (count) => `Players (${String(count)})`,
+    layoutToggle: "Player list view",
+    layouts: { tiles: "Tiles", list: "List" },
     fromNextQuestion: "from the next question",
     votedCount: (voted, eligible) => `Voted: ${String(voted)} of ${String(eligible)}`,
     colorHint: "Tap your dot to change your colour.",

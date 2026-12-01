@@ -30,6 +30,9 @@ const PAIRS = [
   ["muted-foreground", "card", TEXT],
   // A field's placeholder on the field's own background (input.tsx, textarea.tsx, input-group.tsx: bg-muted).
   ["muted-foreground", "muted", TEXT],
+  // The roles' caption under a nick ("host · ty", text-muted-foreground) on the chosen vote's tile (CHOICE_TILE in
+  // src/components/room/surfaces.ts: has-[:checked]:bg-accent).
+  ["muted-foreground", "accent", TEXT],
   // The white label on a Blurple button, also under the pointer (button.tsx: hover:bg-primary/90).
   ["primary-foreground", "primary", TEXT],
   ["primary-foreground", "primary/90", TEXT],
@@ -62,6 +65,13 @@ const PAIRS = [
   ["input", "card", UI],
   ["input", "muted", UI],
   ["input", "secondary", UI],
+  // Who has voted, on the voting's tiles (VOTED_TILE and VOTED_MARK in src/components/room/surfaces.ts): the tile's
+  // 2 px line on the tile (card), on the chosen tile (accent) and against the page in the gap between the tiles
+  // (background), and the ✓ (text-background) on the round green mark.
+  ["voted", "card", UI],
+  ["voted", "accent", UI],
+  ["voted", "background", UI],
+  ["background", "voted", UI],
   // The players' colours: the pie's slices, the dots and the emotes' outlines (src/components/room/chart-colors.ts).
   ...PLAYERS.map((name) => [name, "card", UI]),
   ...PLAYERS.map((name) => [name, "background", UI]),
