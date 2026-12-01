@@ -47,7 +47,7 @@ export function readVoteLayout(storage: LayoutStorage | null): VoteLayout {
     logEvent("warn", { op: "vote_layout", step: "read", errName: errorName(error) });
     return DEFAULT_VOTE_LAYOUT;
   }
-  return value !== null && isVoteLayout(value) ? DEFAULT_VOTE_LAYOUT : DEFAULT_VOTE_LAYOUT;
+  return value !== null && isVoteLayout(value) ? value : DEFAULT_VOTE_LAYOUT;
 }
 
 // Remembers the picked look with one write under the module's key and nothing else; a value that is not one of the two
