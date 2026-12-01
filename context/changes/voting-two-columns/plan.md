@@ -341,15 +341,15 @@ Brak migracji. Nowy klucz `mlt-vote-layout` w `localStorage` powstaje dopiero pr
 
 #### Automated
 
-- [x] 3.1 Lint przechodzi: `npm run lint`
-- [x] 3.2 Typy przechodzą: `npx astro check`
-- [x] 3.3 Testy jednostkowe przechodzą: `npm test`
-- [x] 3.4 Build przechodzi: `npm run build`
-- [x] 3.5 Lista testów e2e zawiera nowy test: `npx playwright test --list`
-- [ ] 3.6 Próbny alarm: z `readVoteLayout` zawsze zwracającym `"tiles"` nowy test jest czerwony w CI, po revercie zielony
+- [x] 3.1 Lint przechodzi: `npm run lint` — 7231c93
+- [x] 3.2 Typy przechodzą: `npx astro check` — 7231c93
+- [x] 3.3 Testy jednostkowe przechodzą: `npm test` — 7231c93
+- [x] 3.4 Build przechodzi: `npm run build` — 7231c93
+- [x] 3.5 Lista testów e2e zawiera nowy test: `npx playwright test --list` — 7231c93
+- [x] 3.6 Próbny alarm: z `readVoteLayout` zawsze zwracającym `"tiles"` nowy test jest czerwony w CI, po revercie zielony — e4261fc, revert 4d77c85, §6.4 d026829
 - [ ] 3.7 CI na PR jest zielone (`ci`, `smoke`, `db`, `e2e`)
 
 #### Manual
 
-- [x] 3.8 Karol akceptuje zrzuty ekranu głosowania po polsku i po angielsku (telefon w prawdziwej wielkości, laptop 1:1)
+- [x] 3.8 Karol akceptuje zrzuty ekranu głosowania po polsku i po angielsku (telefon w prawdziwej wielkości, laptop 1:1) — 7231c93
 - [ ] 3.9 Po scaleniu i wdrożeniu Karol przełącza „Kafelki | Lista” na telefonie i laptopie na produkcji, a wybór zostaje po odświeżeniu
