@@ -4,7 +4,7 @@
 
 ## What & Why
 
-Gracze mówią, że na telefonie ekran głosowania jest długi i przewijanie do „Zagłosuj” trwa (propozycja z 01.12.2026). Obie listy nicków ekranu głosowania stają się kafelkami w dwóch kolumnach: zamiast napisu „zagłosował(a)” jest zielona obwódka i ✓. Każdy gracz może u siebie wrócić do dzisiejszego widoku przełącznikiem „Kafelki | Lista”.
+Gracze mówią, że na telefonie ekran głosowania jest długi i przewijanie do „Zagłosuj” trwa (propozycja z 01.12.2026). Obie listy nicków ekranu głosowania stają się kafelkami w dwóch kolumnach: zamiast napisu „zagłosował(a)” kafelek ma niebieskie tło, a mój wybór ma ✓ w miejscu kółka radia. Każdy gracz może u siebie wrócić do dzisiejszego widoku przełącznikiem „Kafelki | Lista”.
 
 ## Starting Point
 
@@ -12,13 +12,13 @@ Dziś forma głosu i lista „Gracze” to jedna kolumna kafelków po 512 px. Pr
 
 ## Desired End State
 
-Na telefonie z 8 graczami forma ma 4 rzędy po dwa kafelki i „Wstrzymuję się” na całą szerokość, a „Zagłosuj” jest blisko. Kafelek gracza, który zagłosował, ma zieloną obwódkę i ✓ w kółku, a czytnik ekranu dalej słyszy „zagłosował(a)”. Pod nickiem jest szary podpis „host · ty”. Przyciski prowadzącego są w drugim wierszu kafelka. Nad obiema listami stoi „Kafelki | Lista”, wybór zostaje w przeglądarce, a „Lista” to dzisiejszy widok.
+Na telefonie z 8 graczami forma ma 4 rzędy po dwa kafelki i „Wstrzymuję się” na całą szerokość, a „Zagłosuj” jest blisko. Kafelek gracza, który zagłosował, ma niebieskie tło (`bg-voted`), a czytnik ekranu dalej słyszy „zagłosował(a)”. Mój wybór ma ✓ na jasnoniebieskim kółku w miejscu kółka radia i jasnoniebieską ramkę. Pod nickiem jest szary podpis „host · ty”. Przyciski prowadzącego są w drugim wierszu kafelka. Nad obiema listami stoi „Kafelki | Lista”, wybór zostaje w przeglądarce, a „Lista” to dzisiejszy widok.
 
 ## Key Decisions Made
 
 | Decision | Choice | Why (1 sentence) | Source |
 | --- | --- | --- | --- |
-| Wygląd „zagłosował” | 1: zielona obwódka i ✓ w zielonym kółku, nowy token `voted` | Nie myli się z wybranym kafelkiem (`bg-accent`); oba mogą stać naraz. | change.md (galeria) |
+| Wygląd „zagłosował” | 2, P1, D1 (niebieska galeria, po odrzuceniu zielonej obwódki z galerii 1): niebieskie tło `bg-voted` (`oklch(0.3 0.06 277)`); mój wybór ✓ w miejscu kółka radia i jasnoniebieska ramka; „Gracze” bez znaku mojego głosu | Zielona obwódka „zbyt pstrokata”; ✓ znaczy tylko „mój wybór”, więc nie myli się z cudzym głosem. | change.md (galerie) |
 | Role przy nicku | M1: szary podpis „host · ty” pod nickiem | Plakietki nie mieszczą się w połówce kafelka. | change.md (galeria) |
 | Przyciski prowadzącego | A: „+ współhost” i „✕” bez słowa w drugim wierszu | Mieszczą się w połówce; nazwa „Usuń <nick>” zostaje w `aria-label`. | change.md (galeria) |
 | Które listy | Obie: forma przed głosem i „Gracze” po głosie, także u spóźnionego | Obie są długie przy 8 graczach. | change.md |
@@ -65,6 +65,6 @@ Na telefonie z 8 graczami forma ma 4 rzędy po dwa kafelki i „Wstrzymuję się
 
 ## Success Criteria (Summary)
 
-- Gość na telefonie z 8 graczami głosuje bez długiego przewijania i widzi, kto zagłosował, po ✓.
+- Gość na telefonie z 8 graczami głosuje bez długiego przewijania i widzi, kto zagłosował, po niebieskim tle kafelka.
 - Kto woli dzisiejszy widok, przełącza na „Lista” i tak zostaje.
 - Czytnik ekranu i istniejące testy e2e działają jak dziś.

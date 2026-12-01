@@ -2135,6 +2135,9 @@ const CHAT_STATES: ChatState[] = [
 
       <div class="mt-10 flex flex-col gap-6">
         <h2 class="border-b pb-2 text-lg font-semibold">Gra: głosowanie (/r/…)</h2>
+        {/* Every voting state of this page (also the latecomers', the co-host's and the colour's) shows the default look
+            "Kafelki" of the toggle "Kafelki | Lista" (voting-two-columns); only the states with voteLayout "list" show the
+            rows. */}
         <div class="grid items-start justify-items-center gap-10 md:grid-cols-2 lg:grid-cols-1">
           <section id="vote-guest-before" class:list={["flex w-full flex-col gap-3", ROOM_FRAME]}>
             <h2 class="text-muted-foreground text-sm font-medium">28. Gość: przed głosem · hover · focus-visible</h2>
@@ -2144,6 +2147,21 @@ const CHAT_STATES: ChatState[] = [
               realtime={null}
               gifSearchKey={null}
               preview={{ idPrefix: "vote-guest-before" }}
+              lang={lang}
+              client:load
+            />
+          </section>
+
+          <section id="vote-guest-list" class:list={["flex w-full flex-col gap-3", ROOM_FRAME]}>
+            <h2 class="text-muted-foreground text-sm font-medium">
+              215. Gość: przed głosem w widoku „Lista” (wiersze jak przed dwiema kolumnami) · hover · focus-visible
+            </h2>
+            <RoomScreen
+              roomId={ROOM_ID}
+              initial={voting("guest", "Bartek", roundPlayers, ["Ola", "Zosia"])}
+              realtime={null}
+              gifSearchKey={null}
+              preview={{ idPrefix: "vote-guest-list", voteLayout: "list" }}
               lang={lang}
               client:load
             />
@@ -2284,6 +2302,40 @@ const CHAT_STATES: ChatState[] = [
               realtime={null}
               gifSearchKey={null}
               preview={{ idPrefix: "vote-host-voted", myVote: { target: "Bartek" } }}
+              lang={lang}
+              client:load
+            />
+          </section>
+
+          <section id="vote-host-voted-list" class:list={["flex w-full flex-col gap-3", ROOM_FRAME]}>
+            <h2 class="text-muted-foreground text-sm font-medium">
+              216. Host: po głosie w widoku „Lista”, z przyciskami hosta
+            </h2>
+            <RoomScreen
+              roomId={ROOM_ID}
+              initial={voting("host", "Ola", roundPlayers, ["Ola", "Bartek", "Zosia"])}
+              realtime={null}
+              gifSearchKey={null}
+              preview={{ idPrefix: "vote-host-voted-list", myVote: { target: "Bartek" }, voteLayout: "list" }}
+              lang={lang}
+              client:load
+            />
+          </section>
+
+          <section id="vote-host-remove-confirm" class:list={["flex w-full flex-col gap-3", ROOM_FRAME]}>
+            <h2 class="text-muted-foreground text-sm font-medium">
+              217. Host: po głosie „Na pewno usunąć Kasia 🎉?”, kafelek rozciągnięty na obie kolumny
+            </h2>
+            <RoomScreen
+              roomId={ROOM_ID}
+              initial={voting("host", "Ola", roundPlayers, ["Ola", "Bartek", "Zosia"])}
+              realtime={null}
+              gifSearchKey={null}
+              preview={{
+                idPrefix: "vote-host-remove-confirm",
+                myVote: { target: "Bartek" },
+                removal: { nick: "Kasia 🎉", confirming: true },
+              }}
               lang={lang}
               client:load
             />

@@ -325,31 +325,31 @@ Brak migracji. Nowy klucz `mlt-vote-layout` w `localStorage` powstaje dopiero pr
 
 #### Automated
 
-- [x] 2.1 Lint przechodzi: `npm run lint`
-- [x] 2.2 Typy przechodzą: `npx astro check`
-- [x] 2.3 Testy jednostkowe przechodzą: `npm test`
-- [x] 2.4 Build przechodzi: `npm run build`
-- [x] 2.5 Lista testów e2e dalej się buduje: `npx playwright test --list`
+- [x] 2.1 Lint przechodzi: `npm run lint` — 633528c
+- [x] 2.2 Typy przechodzą: `npx astro check` — 633528c
+- [x] 2.3 Testy jednostkowe przechodzą: `npm test` — 633528c
+- [x] 2.4 Build przechodzi: `npm run build` — 633528c
+- [x] 2.5 Lista testów e2e dalej się buduje: `npx playwright test --list` — 633528c
 
 #### Manual
 
-- [x] 2.6 `/dev/room-window?state=vote-guest-eight` na telefonie (390 px): forma w dwóch kolumnach, „Zagłosuj” widać bez długiego przewijania
-- [x] 2.7 `/dev/room-window?state=vote-host-eight`: „Gracze” w dwóch kolumnach z ✓, podpisem „host · ty” i drugim wierszem „+ współhost” „✕”
-- [x] 2.8 Przełącznik „Kafelki | Lista” zmienia obie listy, a „Lista” wygląda jak dziś
+- [x] 2.6 `/dev/room-window?state=vote-guest-eight` na telefonie (390 px): forma w dwóch kolumnach, „Zagłosuj” widać bez długiego przewijania — 633528c
+- [x] 2.7 `/dev/room-window?state=vote-host-eight`: „Gracze” w dwóch kolumnach z ✓, podpisem „host · ty” i drugim wierszem „+ współhost” „✕” — 633528c
+- [x] 2.8 Przełącznik „Kafelki | Lista” zmienia obie listy, a „Lista” wygląda jak dziś — 633528c
 
 ### Phase 3: Podglądy, test e2e i zrzuty
 
 #### Automated
 
-- [ ] 3.1 Lint przechodzi: `npm run lint`
-- [ ] 3.2 Typy przechodzą: `npx astro check`
-- [ ] 3.3 Testy jednostkowe przechodzą: `npm test`
-- [ ] 3.4 Build przechodzi: `npm run build`
-- [ ] 3.5 Lista testów e2e zawiera nowy test: `npx playwright test --list`
+- [x] 3.1 Lint przechodzi: `npm run lint`
+- [x] 3.2 Typy przechodzą: `npx astro check`
+- [x] 3.3 Testy jednostkowe przechodzą: `npm test`
+- [x] 3.4 Build przechodzi: `npm run build`
+- [x] 3.5 Lista testów e2e zawiera nowy test: `npx playwright test --list`
 - [ ] 3.6 Próbny alarm: z `readVoteLayout` zawsze zwracającym `"tiles"` nowy test jest czerwony w CI, po revercie zielony
 - [ ] 3.7 CI na PR jest zielone (`ci`, `smoke`, `db`, `e2e`)
 
 #### Manual
 
-- [ ] 3.8 Karol akceptuje zrzuty ekranu głosowania po polsku i po angielsku (telefon w prawdziwej wielkości, laptop 1:1)
+- [x] 3.8 Karol akceptuje zrzuty ekranu głosowania po polsku i po angielsku (telefon w prawdziwej wielkości, laptop 1:1)
 - [ ] 3.9 Po scaleniu i wdrożeniu Karol przełącza „Kafelki | Lista” na telefonie i laptopie na produkcji, a wybór zostaje po odświeżeniu

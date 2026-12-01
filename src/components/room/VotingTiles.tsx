@@ -34,8 +34,8 @@ import { cn } from "@/lib/utils";
 export const ABSTAIN = "abstain";
 
 // The layout inside an option's tile: the whole tile is its label, so a tap anywhere picks it; the radio and the nick
-// with its roles under it.
-const CHOICE_LABEL_TILE = "flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-2.5 py-3";
+// with its roles under it. Exported for the states' matrix (/dev/ui-kitchen-sink).
+export const CHOICE_LABEL_TILE = "flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-2.5 py-3";
 // The layout of a tile of "Gracze": the dot and the nick with its roles on the first line, a leader's buttons on a
 // second one, the own colour's palette under them. Centred in its height, as the tiles of one grid row are equally
 // high.
