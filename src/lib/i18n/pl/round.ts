@@ -20,6 +20,10 @@ export const round = {
   voting: {
     // The list of players with its count: "Gracze (5)".
     playersHeading: (count: number) => `Gracze (${String(count)})`,
+    // The toggle over the form's list and over "Gracze" (ViewToggle): the group's name for a screen reader, and its two
+    // looks, keyed by VoteLayout (src/lib/vote-layout.ts).
+    layoutToggle: "Widok listy graczy",
+    layouts: { tiles: "Kafelki", list: "Lista" },
     // Under a latecomer's nick let in during this question.
     fromNextQuestion: "od następnego pytania",
     // "Zagłosowało: 3 z 5": who has voted so far out of those who may.

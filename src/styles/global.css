@@ -30,6 +30,9 @@
   --border: oklch(0.8576 0 0);
   --input: oklch(0.9067 0 0);
   --ring: oklch(0.4891 0 0);
+  /* "Zagłosował" on the voting's tiles: the tile's fill, a light Blurple tint for a light card, as in .dark a tint of
+     the card. */
+  --voted: oklch(0.92 0.03 277);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -89,12 +92,18 @@
   --border: oklch(0.325 0.012 265);
   --input: oklch(0.59 0.016 265);
   --ring: oklch(0.84 0.08 277);
+  /* Who has voted, on the voting's tiles (voting-two-columns, Karol's pick of 2026-12-01, set 2 of the blue gallery):
+     the tile's fill (VOTED_TILE in src/components/room/surfaces.ts). The look of --accent, a shade darker and bluer, so
+     every player's dot on it keeps 3:1 (on --accent four fell to 2.73–3.00). Its pairs (text, the roles' caption, the
+     dots, the radio's ring, the leader's buttons, the focus ring, the chosen tile's line) are rows of
+     scripts/contrast.mjs. */
+  --voted: oklch(0.3 0.06 277);
   /* D1: cards and the room's panels lie flat on the page with a soft shadow instead of an outline. */
   --shadow-card: 0 1px 2px oklch(0 0 0 / 0.35), 0 10px 28px -8px oklch(0 0 0 / 0.55);
   /* 1–20: the players' colours (S-18; Karol's pick "Stonowana", 2026-10-31): the slices of the reveal pie, the dots
      and the emotes' outlines (src/components/room/chart-colors.ts, names in COLOR_NAMES), in that order. Muted, earthy
      shades; warm and cool, light and dark alternate, so the first players of a room differ in both. Every one is at
-     least 3:1 (WCAG 1.4.11) against --card and --background, which scripts/contrast.mjs checks in `npm run lint`; the
+     least 3:1 (WCAG 1.4.11) against --card, --background and --voted, which scripts/contrast.mjs checks in `npm run lint`; the
      closest two (butelkowa zieleń, petrolowy) are 0.064 apart in OKLab. */
   --chart-1: oklch(0.74 0.06 150);
   --chart-2: oklch(0.64 0.11 40);
@@ -157,6 +166,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-voted: var(--voted);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);

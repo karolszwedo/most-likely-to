@@ -5,6 +5,7 @@ import RoundVoting from "@/components/room/RoundVoting";
 import type { ActionOutcome } from "@/components/room/room-actions";
 import type { Lang } from "@/lib/i18n";
 import type { LobbyPlayer, RoomView, VotingRound } from "@/lib/rooms/shared";
+import { DEFAULT_VOTE_LAYOUT } from "@/lib/vote-layout";
 
 // B-1 of the security review (context/archive/2026-11-16-security-hardening/plan.md, Faza 2 #1): the room's page comes
 // from the server with the vote's form in it, and the island takes it over only once its script has run (client:load in
@@ -61,7 +62,8 @@ function ok(): Promise<ActionOutcome> {
   return Promise.resolve({ ok: true });
 }
 
-// The voting screen as the server renders it into the room's page: no preview, ids without a prefix.
+// The voting screen as the server renders it into the room's page: no preview, ids without a prefix, and the lists in
+// the default look, as the server knows no player's pick (RoomScreen reads it only after mounting).
 function serverHtml(): string {
   return renderToStaticMarkup(
     createElement(RoundVoting, {
@@ -79,6 +81,8 @@ function serverHtml(): string {
       onColor: ok,
       onRemove: ok,
       refreshes: 0,
+      layout: DEFAULT_VOTE_LAYOUT,
+      onLayout: () => undefined,
     }),
   );
 }

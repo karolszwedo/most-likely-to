@@ -1,6 +1,19 @@
 ---
 import type { VariantProps } from "class-variance-authority";
-import { ChevronDown, Plus, Send, Smile, Trash2, User, UserCheck, UserX, type LucideIcon } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  LayoutGrid,
+  List,
+  Plus,
+  Send,
+  Smile,
+  Trash2,
+  User,
+  UserCheck,
+  UserX,
+  type LucideIcon,
+} from "lucide-react";
 import { createElement } from "react";
 import Layout from "@/layouts/Layout.astro";
 import { FormField } from "@/components/auth/FormField";
@@ -21,7 +34,22 @@ import HeaderActions from "@/components/room/HeaderActions";
 import { CATEGORY_TILE } from "@/components/room/NewGameForm";
 import { BUSY_BUTTON } from "@/components/room/QuestionField";
 import { CHOICE_LABEL, RADIO } from "@/components/room/RoundVoting";
-import { CHOICE_TILE, SURFACE, TILE, TILE_LIST } from "@/components/room/surfaces";
+import {
+  CHOICE_GRID_TILE,
+  CHOICE_TILE,
+  SURFACE,
+  TICK_BOX,
+  TICK_MARK,
+  TICK_RADIO,
+  TILE,
+  TILE_GRID,
+  TILE_LIST,
+  TILE_STRETCH,
+  VOTED_TILE,
+} from "@/components/room/surfaces";
+import { VIEW_TOGGLE_FRAME, VIEW_TOGGLE_IDLE, viewToggleVariant } from "@/components/room/ViewToggle";
+import { CHOICE_LABEL_TILE } from "@/components/room/VotingTiles";
+import { DEFAULT_VOTE_LAYOUT, type VoteLayout } from "@/lib/vote-layout";
 import { badgeVariants } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -192,6 +220,158 @@ const ignore = (): void => undefined;
 // game as it is. The tile around the radio shows the choice and the focus.
 // The vote's error is the message under the list: RoundVoting also sets aria-invalid on its radios, which draws nothing
 // on them and which the a11y lint of .astro files refuses on a radio, so the matrix's radios carry only the message.
+
+// A cell that shows no control, with the reason.
+interface NotApplicableCell {
+  state: string;
+  caption: string;
+  reason: string;
+}
+
+// The game's view toggle (ViewToggle, voting-two-columns): "Kafelki | Lista" over the voting's lists as the component
+// draws it, with the default look pressed; "Koło | Paski" over the reveal's result is the same component. The live pill
+// of the hover and focus columns is "Lista", the one a player presses to switch; liveId is its id for the screenshot
+// script.
+interface ViewToggleCell {
+  state: string;
+  caption: string;
+  liveId: string | null;
+}
+const LAYOUT_PILLS: readonly { value: VoteLayout; Icon: LucideIcon; text: string }[] = [
+  { value: "tiles", Icon: LayoutGrid, text: t.round.voting.layouts.tiles },
+  { value: "list", Icon: List, text: t.round.voting.layouts.list },
+];
+const LIVE_PILL: VoteLayout = "list";
+const VIEW_TOGGLE_CELLS: readonly (ViewToggleCell | NotApplicableCell)[] = [
+  { state: "default", caption: "Domyślny", liveId: null },
+  { state: "hover", caption: "Najechanie", liveId: "view-toggle-hover" },
+  { state: "focus", caption: "Fokus z klawiatury", liveId: "view-toggle-focus" },
+  {
+    state: "disabled",
+    caption: "Zablokowany",
+    reason: "przełącznik jest zawsze czynny, także w trakcie wysyłania głosu; zmienia tylko wygląd na tym ekranie.",
+  },
+  {
+    state: "error",
+    caption: "Błąd",
+    reason:
+      "zmiana widoku nie czeka na serwer; odmowa zapisu w przeglądarce zostaje w logu, a widok i tak się zmienia.",
+  },
+  {
+    state: "empty",
+    caption: "Pusty",
+    reason:
+      "przełącznik ma zawsze oba widoki; odsłona z samymi paskami (nikt nie dostał głosu albo dostało go ponad 20 osób) nie ma go wcale.",
+  },
+  {
+    state: "loading",
+    caption: "Ładowanie",
+    reason: "przełącznik niczego nie wysyła, więc nie czeka; widok zmienia się od razu.",
+  },
+];
+// A pill's classes merged as ViewToggle's Button merges them (cn).
+function pillClass(pressed: boolean): string {
+  return cn(buttonVariants({ variant: viewToggleVariant(pressed), size: "sm" }), !pressed && VIEW_TOGGLE_IDLE);
+}
+
+// The vote's options as tiles in two columns ("Kafelki", VoteChoiceTiles in VotingTiles.tsx; voting-two-columns, Karol's
+// picks 2, P1 and D1 of 2026-12-01): the same four players in every cell, Kuba having voted (VOTED_TILE: the blue fill,
+// the words "zagłosował(a)" only for a screen reader), and "Wstrzymuję się" across both columns (TILE_STRETCH). The
+// matrix has no island, so it draws VoteChoiceTiles' elements with the same classes; cn() merges the voted fill over
+// the tile's card, as on the screen. checked: the place of the option chosen in the cell (✓ in the radio's place and
+// the light Blurple line), or null for none. The radio of the first player is the live control of the hover and focus
+// columns (choice-grid-hover-0, choice-grid-focus-0).
+interface GridOption {
+  nick: string;
+  roles: string;
+  voted: boolean;
+}
+const GRID_OPTIONS: readonly GridOption[] = [
+  { nick: "Ola", roles: t.round.badges.host, voted: false },
+  { nick: "Kuba", roles: "", voted: true },
+  { nick: "Zosia", roles: t.round.badges.me, voted: false },
+  { nick: "Marta", roles: "", voted: false },
+];
+interface GridCell {
+  state: string;
+  caption: string;
+  checked: number | null;
+  note: string | null;
+  // The line "Wybierz osobę albo „Wstrzymuję się”" under the list.
+  error: boolean;
+}
+const GRID_CELLS: readonly (GridCell | NotApplicableCell)[] = [
+  {
+    state: "default",
+    caption: "Domyślny",
+    checked: null,
+    note: "Nic nie wybrane; „Kuba” zagłosował: niebieskie tło, „zagłosował(a)” tylko dla czytnika.",
+    error: false,
+  },
+  {
+    state: "chosen",
+    caption: "Wybrany",
+    checked: 0,
+    note: "„Ola” wybrana: ✓ na jasnoniebieskim kółku w miejscu radia i jasnoniebieska ramka.",
+    error: false,
+  },
+  {
+    state: "chosen-voted",
+    caption: "Wybrany i zagłosowany",
+    checked: 1,
+    note: "„Kuba” zagłosował i jest wybrany: niebieskie tło, ✓ i ramka naraz.",
+    error: false,
+  },
+  {
+    state: "hover",
+    caption: "Najechanie",
+    checked: null,
+    note: "Pod kursorem kafelek się nie zmienia, jak w grze; kliknięcie w dowolne miejsce kafelka zaznacza.",
+    error: false,
+  },
+  {
+    state: "focus",
+    caption: "Fokus z klawiatury",
+    checked: null,
+    note: "Pierścień fokusu obwodzi cały kafelek, także obok ramki wyboru.",
+    error: false,
+  },
+  {
+    state: "disabled",
+    caption: "Zablokowany",
+    reason: "gra nie blokuje opcji głosu; do załadowania strony zablokowany jest tylko „Zagłosuj”.",
+  },
+  { state: "error", caption: "Błąd", checked: null, note: null, error: true },
+  { state: "empty", caption: "Pusty", reason: "lista głosu ma zawsze co najmniej „Wstrzymuję się”." },
+  {
+    state: "loading",
+    caption: "Ładowanie",
+    reason: "przy „Wysyłanie…” czeka guzik „Zagłosuj”, a opcje się nie zmieniają.",
+  },
+];
+// The id of a cell's line under the list, which describes every radio of the cell while it stands.
+function gridErrorId(cell: GridCell): string {
+  return `choice-grid-${cell.state}-error`;
+}
+// A cell's player tiles: each radio's id (its nick, roles and hidden words take it as their prefix), whether it is the
+// cell's choice, and its description as VoteChoiceTiles builds it (the roles, the hidden "zagłosował(a)", the error).
+function gridTiles(cell: GridCell) {
+  return GRID_OPTIONS.map((option, index) => {
+    const id = `choice-grid-${cell.state}-${String(index)}`;
+    const describedBy = [
+      option.roles !== "" && `${id}-roles`,
+      option.voted && `${id}-voted`,
+      cell.error && gridErrorId(cell),
+    ].filter((part): part is string => part !== false);
+    return {
+      ...option,
+      id,
+      value: String(index),
+      checked: cell.checked === index,
+      describedBy: describedBy.length > 0 ? describedBy.join(" ") : undefined,
+    };
+  });
+}
 ---
 
 {isDev && (
@@ -551,6 +731,46 @@ const ignore = (): void => undefined;
                 Nie dotyczy: w pokoju zmiana jest od razu, inne strony się przeładowują.
               </p>
             </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="view-toggle-heading" class="flex flex-col gap-3">
+          <div class="flex flex-col gap-1">
+            <h3 id="view-toggle-heading" class:list={ROW_HEADING}>
+              Przełącznik widoku
+            </h3>
+            <p class:list={NOTE}>
+              „Kafelki | Lista” nad listami głosowania (na start „Kafelki”) i „Koło | Paski” nad wynikiem odsłony
+              (ViewToggle): pigułki w ramce, wciśnięta ma tło secondary i aria-pressed
+            </p>
+          </div>
+          <div class:list={CELLS_NARROW}>
+            {VIEW_TOGGLE_CELLS.map((cell) =>
+              "reason" in cell ? (
+                <div class:list={BUTTON_CELL} data-cell={`view-toggle:${cell.state}`}>
+                  <p class:list={CAPTION}>{cell.caption}</p>
+                  <p class:list={NOT_APPLICABLE}>Nie dotyczy: {cell.reason}</p>
+                </div>
+              ) : (
+                <div class:list={BUTTON_CELL} data-cell={`view-toggle:${cell.state}`}>
+                  <p class:list={CAPTION}>{cell.caption}</p>
+                  <div role="group" aria-label={t.round.voting.layoutToggle} class:list={VIEW_TOGGLE_FRAME}>
+                    {LAYOUT_PILLS.map(({ value, Icon, text }) => (
+                      <button
+                        type="button"
+                        id={value === LIVE_PILL && cell.liveId !== null ? cell.liveId : undefined}
+                        data-slot="button"
+                        aria-pressed={value === DEFAULT_VOTE_LAYOUT ? "true" : "false"}
+                        class:list={pillClass(value === DEFAULT_VOTE_LAYOUT)}
+                      >
+                        <Icon />
+                        {text}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ),
+            )}
           </div>
         </section>
 
@@ -1040,6 +1260,86 @@ const ignore = (): void => undefined;
                 Nie dotyczy: przy „Wysyłanie…” czeka guzik „Zagłosuj”, a opcje się nie zmieniają.
               </p>
             </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="choice-grid-heading" class="flex flex-col gap-3">
+          <div class="flex flex-col gap-1">
+            <h3 id="choice-grid-heading" class:list={ROW_HEADING}>
+              Kafelek wyboru w dwóch kolumnach
+            </h3>
+            <p class:list={NOTE}>
+              Opcja głosu w widoku „Kafelki” (CHOICE_GRID_TILE z TICK_RADIO w TILE_GRID): kto zagłosował, ma niebieskie
+              tło (VOTED_TILE), mój wybór ma ✓ w miejscu radia i jasnoniebieską ramkę, fokus obwodzi cały kafelek
+            </p>
+          </div>
+          <div class:list={CELLS_WIDE}>
+            {GRID_CELLS.map((cell) =>
+              "reason" in cell ? (
+                <div class:list={CELL} data-cell={`choice-grid:${cell.state}`}>
+                  <p class:list={CAPTION}>{cell.caption}</p>
+                  <p class:list={NOT_APPLICABLE}>Nie dotyczy: {cell.reason}</p>
+                </div>
+              ) : (
+                <div class:list={CELL} data-cell={`choice-grid:${cell.state}`}>
+                  <p class:list={CAPTION}>{cell.caption}</p>
+                  <ul class:list={TILE_GRID}>
+                    {gridTiles(cell).map((tile) => (
+                      <li class:list={cn(CHOICE_GRID_TILE, "flex", tile.voted && VOTED_TILE)}>
+                        <label for={tile.id} class:list={CHOICE_LABEL_TILE}>
+                          <span class:list={TICK_BOX}>
+                            <input
+                              type="radio"
+                              id={tile.id}
+                              name={`choice-grid-${cell.state}`}
+                              value={tile.value}
+                              checked={tile.checked}
+                              aria-labelledby={`${tile.id}-nick`}
+                              aria-describedby={tile.describedBy}
+                              class:list={TICK_RADIO}
+                            />
+                            <Check aria-hidden="true" strokeWidth={3.5} className={TICK_MARK} />
+                          </span>
+                          <span class="flex min-w-0 flex-1 flex-col">
+                            <span id={`${tile.id}-nick`} class="wrap-anywhere">
+                              {tile.nick}
+                            </span>
+                            {tile.roles !== "" && (
+                              <span id={`${tile.id}-roles`} class="text-muted-foreground text-xs">
+                                {tile.roles}
+                              </span>
+                            )}
+                          </span>
+                          {tile.voted && (
+                            <span id={`${tile.id}-voted`} class="sr-only">
+                              {t.round.badges.voted}
+                            </span>
+                          )}
+                        </label>
+                      </li>
+                    ))}
+                    <li class:list={cn(CHOICE_GRID_TILE, "flex", TILE_STRETCH)}>
+                      <label for={`choice-grid-${cell.state}-abstain`} class:list={CHOICE_LABEL_TILE}>
+                        <span class:list={TICK_BOX}>
+                          <input
+                            type="radio"
+                            id={`choice-grid-${cell.state}-abstain`}
+                            name={`choice-grid-${cell.state}`}
+                            value="abstain"
+                            aria-describedby={cell.error ? gridErrorId(cell) : undefined}
+                            class:list={TICK_RADIO}
+                          />
+                          <Check aria-hidden="true" strokeWidth={3.5} className={TICK_MARK} />
+                        </span>
+                        <span class="min-w-0 flex-1">{t.round.voting.abstain}</span>
+                      </label>
+                    </li>
+                  </ul>
+                  {cell.error && <FieldError id={gridErrorId(cell)}>{t.round.voting.missingChoice}</FieldError>}
+                  {cell.note !== null && <p class:list={NOTE}>{cell.note}</p>}
+                </div>
+              ),
+            )}
           </div>
         </section>
       </section>

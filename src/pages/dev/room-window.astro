@@ -820,6 +820,21 @@ const SAMPLES: Record<string, Sample> = {
     label: "Głosowanie: host przed głosem",
     initial: voting("host", "Ola", roundPlayers, ["Bartek", "Zosia"]),
   },
+  // Eight players with the nick of 20 characters (voting-two-columns): the lists in two columns on a phone.
+  "vote-guest-eight": {
+    label: "Głosowanie: gość przed głosem, 8 graczy",
+    initial: voting("guest", "Bartek", eightPlayers, ["Ola", "Kasia 🎉", "Zosia", "Igor"]),
+  },
+  "vote-guest-eight-after": {
+    label: "Głosowanie: gość po głosie, 8 graczy",
+    initial: voting("guest", "Bartek", eightPlayers, ["Ola", "Bartek", "Kasia 🎉", "Zosia", "Igor"]),
+    myVote: { target: "Kasia 🎉" },
+  },
+  "vote-host-eight": {
+    label: "Głosowanie: host po głosie, 8 graczy",
+    initial: voting("host", "Ola", eightPlayers, ["Ola", "Bartek", "Kasia 🎉", "Zosia", "Igor"]),
+    myVote: { target: "Bartek" },
+  },
   "vote-host": {
     label: "Głosowanie: host po głosie",
     initial: voting("host", "Ola", roundPlayers, ["Ola", "Bartek", "Zosia"]),

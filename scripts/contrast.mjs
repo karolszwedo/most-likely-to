@@ -62,9 +62,24 @@ const PAIRS = [
   ["input", "card", UI],
   ["input", "muted", UI],
   ["input", "secondary", UI],
+  // Who has voted, on the voting's tiles (VOTED_TILE in src/components/room/surfaces.ts: bg-voted): the nick, the
+  // roles' caption ("host · ty"), a leader's outline button (button.tsx: dark:bg-input/30 with dark:border-input; its
+  // label on that, its border like the radio's empty ring), the focus ring, and the chosen tile's line and ✓ circle
+  // (CHOICE_GRID_TILE, TICK_RADIO: primary-text), held to the text threshold as on the other surfaces. The players'
+  // dots on it are rows of the players' colours below.
+  ["foreground", "voted", TEXT],
+  ["muted-foreground", "voted", TEXT],
+  ["foreground", ["voted", "input/30"], TEXT],
+  ["input", "voted", UI],
+  ["ring/50", "voted", UI],
+  ["primary-text", "voted", TEXT],
+  // The ✓ of the chosen option in "Kafelki" (TICK_MARK: text-background) on its light Blurple circle.
+  ["background", "primary-text", UI],
   // The players' colours: the pie's slices, the dots and the emotes' outlines (src/components/room/chart-colors.ts).
   ...PLAYERS.map((name) => [name, "card", UI]),
   ...PLAYERS.map((name) => [name, "background", UI]),
+  // The dots on the tile of a player who has voted ("Gracze" in "Kafelki": VOTED_TILE).
+  ...PLAYERS.map((name) => [name, "voted", UI]),
 ];
 
 // --- Reading the tokens ---
