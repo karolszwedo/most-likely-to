@@ -64,6 +64,13 @@ i roadmapa → `/10x-research` → `/10x-plan` → `/10x-plan-review`.
    kont, PRD Non-Goals), więc host, który sam da mu nowy link, wpuści go z powrotem; głosowanie zatrzymuje niechcianego
    gracza, nie hosta, który chce go z powrotem. Odrzucone: B (link bez zmian), bo usunięty wracałby od razu.
 
+6. (02.12.2026, z researchu, K1) **Log bramki Supabase przy głosie hosta przyjęty jako granica** (rekomendacja, Karol:
+   „luz”). Gdy głosuje host, log bramki Supabase przez około dzień trzyma, że jego konto zagłosowało za usunięciem, a z
+   tego, nad kim wtedy trwało głosowanie, da się odczytać cel. Widzi to tylko twórca gry, który w trakcie głosowania i tak
+   może podejrzeć bazę (granica z PRD, NFR). Plan dopisuje to do wyjątku w twardej zasadzie `AGENTS.md`. Gość z kontem
+   tego śladu nie zostawia: nowa trasa woła bazę bez sesji, gdy jest ciasteczko gracza. Odrzucone: osobny token hosta
+   (zmiana `create_room`, ciasteczek i ścieżek hosta, przynajmniej jedna faza więcej).
+
 Wszystkie decyzje produktowe z punktu U zebrane (02.12.2026). Dalej: PRD (§Non-Goals, FR-004, nowe FR) i roadmapa za
 zgodą Karola → `/10x-research removal-vote` → `/10x-plan` → `/10x-plan-review`. „Czy widać, kto chce usunąć”
 rozstrzyga twarda zasada anonimowości (niżej): nie widać, najwyżej liczbę głosów.

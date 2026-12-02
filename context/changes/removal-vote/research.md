@@ -21,7 +21,7 @@ tags:
 status: complete
 last_updated: 2026-12-02
 last_updated_by: Claude (Opus 5.5)
-last_updated_note: "Pierwsza wersja: trzy równoległe badania (urna rundy, ścieżka S-09, ekrany i testy) i sprawdzenie kotwic w migracjach"
+last_updated_note: "K1 przyjęte przez Karola (decyzja 6 w change.md): log bramki przy głosie hosta w granicy, dopisek w AGENTS.md w planie"
 ---
 
 # Research: S-31 głosowanie pokoju nad usunięciem gracza
@@ -341,7 +341,7 @@ zostałoby dłużej, więc plan dopisuje je do gałęzi poczekalni w tym sprząt
 
 ## Open Questions
 
-**K1 (decyzja Karola, wykracza poza granicę z PRD).** Gdy głosuje host, log bramki Supabase przez około dzień trzyma
+**K1: rozstrzygnięte 2026-12-02, przyjęte** (decyzja 6 w `change.md`; Karol: „luz”). Treść pytania: gdy głosuje host, log bramki Supabase przez około dzień trzyma
 „konto hosta wywołało głosowanie nad usunięciem o T”, a z tego, nad kim wtedy trwało głosowanie, da się odczytać cel.
 Widzi to tylko twórca gry, który i tak w trakcie głosowania może podejrzeć bazę (granica z PRD). Rekomendacja: przyjąć
 i dopisać do zasady w `AGENTS.md` (koszt zero). Alternatywa: host dostaje osobny token gracza w każdym pokoju, a jego głos
