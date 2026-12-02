@@ -1,0 +1,48 @@
+---
+change_id: removal-vote
+title: Głosowanie pokoju nad usunięciem gracza
+status: new
+created: 2026-12-02
+updated: 2026-12-02
+archived_at: null
+---
+
+## Notes
+
+Punkt U kolejki (`Documents\sesja-gry.md`, dopisany 01.12.2026, kolejność T → R → U zatwierdzona 01.12.2026), słowami
+Karola:
+
+> **U. Vote kick: głosowanie nad wyrzuceniem gracza.** Gdy większość pokoju zagłosuje, gracz wylatuje, niezależnie od
+> woli hosta. Źródło: ogólny pomysł graczy, bez konkretnego zdarzenia (Karol 01.12). Wymaga zmiany PRD (§Non-Goals:
+> „żadnych ról moderatorów, zgłoszeń, banów”; dziś usuwa tylko prowadzący, FR-004) i pełnego cyklu (baza, serwer).
+> Decyzje produktowe do zadania pojedynczo przy starcie: czy da się wyrzucić hosta (i współhosta), czyja większość
+> (pokój bez wyrzucanego?), czy widać, kto chce wyrzucić, czy wyrzucany widzi głosowanie, jak długo trwa i kiedy się
+> zeruje (bez timerów), co z nowym linkiem (jak przy FR-004).
+
+Nazwa: słownik domeny (`context/domain/glossary.md`) każe mówić „usunięcie gracza” (po angielsku „remove”) i odradza
+„kick” i „ban”, stąd `removal-vote`, a nie `vote-kick`.
+
+Pełny cykl (baza, serwer, zasada anonimowości): decyzje produktowe Karola pojedynczo → PRD (§Non-Goals, FR-004, nowe FR)
+i roadmapa → `/10x-research` → `/10x-plan` → `/10x-plan-review`.
+
+## Decyzje Karola (pojedynczo)
+
+1. (02.12.2026) **Kogo pokój może usunąć głosowaniem: gościa bez roli i współhosta, nigdy hosta** (wariant A). Host
+   prowadzi grę i gra jest na jego koncie; pokój nie może go usunąć, ale host nie może też zatrzymać głosowania nad
+   innymi. Odrzucone: B (tylko gość bez roli), C (każdy, także host: wymagałoby przekazania prowadzenia).
+2. (02.12.2026) **Ilu graczy musi zagłosować za: ponad połowa pozostałych graczy** (wariant A; usuwany nie głosuje i
+   się nie liczy). Liczą się tylko głosy „za”, kto nie głosuje, działa jak przeciw. Liczą się wszyscy gracze z listy
+   „Gracze” (gra nie wie, kto jest na stronie, więc uśpiony telefon też się liczy); spóźniony czekający na wpuszczenie
+   nie jest graczem. Host ma jeden głos jak każdy. Przykłady: 3 graczy → 2 z 2, 5 → 3 z 4, 8 → 4 z 7, 12 → 6 z 11.
+   Odrzucone: B (ponad połowa całego pokoju), C (dwie trzecie pozostałych), bo kilka uśpionych telefonów w dużym
+   pokoju mogłoby zablokować usunięcie.
+
+Zostały (pojedynczo): 3. czy usuwany widzi, że trwa głosowanie nad nim; 4. jak długo trwa głosowanie i kiedy się
+zeruje (bez timerów); 5. co z nowym linkiem i kluczem kanału (jak przy FR-004). „Czy widać, kto chce usunąć”
+rozstrzyga twarda zasada anonimowości (niżej): nie widać, najwyżej liczbę głosów.
+
+## Uwagi
+
+Uwaga do decyzji „czy widać, kto chce wyrzucić”: twarda zasada w `AGENTS.md` zabrania zapisywać, logować i zwracać parę
+„głosujący → gracz, na którego głosuje” w jakiejkolwiek formie. Głos za usunięciem jest właśnie taką parą, więc bez
+zmiany tej zasady głosowanie jest anonimowe (widać najwyżej liczbę głosów), a jego stan żyje tak jak stan rundy.
