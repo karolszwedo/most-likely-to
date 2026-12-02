@@ -280,12 +280,12 @@ Nie dotyczy: bez bazy i bez zmiany tego, co formularz wysyła.
 
 #### Automated
 
-- [x] 2.1 Lint przechodzi: `npm run lint`
-- [x] 2.2 Typy przechodzą: `npx astro check`
-- [x] 2.3 Testy jednostkowe przechodzą: `npm test`
-- [x] 2.4 Build przechodzi: `npm run build`
-- [x] 2.5 Lista testów e2e zawiera nowy test w obu projektach: `npx playwright test --list`
-- [ ] 2.6 Próbny alarm: bez `pointer-events-none` na wyłączonej pigułce nowy test jest czerwony w CI dokładnie tak, jak przewidziano, a po revercie zielony
+- [x] 2.1 Lint przechodzi: `npm run lint` — bbf05b3
+- [x] 2.2 Typy przechodzą: `npx astro check` — bbf05b3
+- [x] 2.3 Testy jednostkowe przechodzą: `npm test` — bbf05b3
+- [x] 2.4 Build przechodzi: `npm run build` — bbf05b3
+- [x] 2.5 Lista testów e2e zawiera nowy test w obu projektach: `npx playwright test --list` — bbf05b3
+- [x] 2.6 Próbny alarm: bez `pointer-events-none` na wyłączonej pigułce nowy test jest czerwony w CI dokładnie tak, jak przewidziano, a po revercie zielony — 4991a3c, revert 92edf6c, §6.4 eb8da6a
 - [ ] 2.7 CI na PR jest zielone (`ci`, `smoke`, `db`, `e2e`)
 
 #### Manual
