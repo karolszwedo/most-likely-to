@@ -56,7 +56,16 @@ i roadmapa → `/10x-research` → `/10x-plan` → `/10x-plan-review`.
    chce usunąć kogo” leży w bazie przez dwa pytania, nie jedno. Odrzucone: B (do końca gry z cofaniem głosu), bo stary
    głos zostaje na cały wieczór, a napis „głosowanie nad tobą” mógłby wisieć nad usuwanym godzinami.
 
-Zostały (pojedynczo): 5. co z nowym linkiem i kluczem kanału (jak przy FR-004). „Czy widać, kto chce usunąć”
+5. (02.12.2026) **Po usunięciu głosowaniem pokój dostaje nowy link i nowy klucz kanału, tak jak przy usunięciu przez
+   prowadzącego (FR-004)** (wariant A). Stary link przestaje działać, a usunięty nie czyta dalej czatu ani emotek ze
+   swojej karty i nie wraca sam pod nowym nickiem. Prowadzący i współhost widzą nowy link jak dziś; że link zmienił się
+   bez ich kliknięcia, mówi im krótka informacja. Przyjęty minus: kto dostał stary link, a jeszcze nie wszedł,
+   potrzebuje nowego. Granica, której nie zamyka żadna wersja: gra nie rozpozna usuniętego pod innym nickiem (goście bez
+   kont, PRD Non-Goals), więc host, który sam da mu nowy link, wpuści go z powrotem; głosowanie zatrzymuje niechcianego
+   gracza, nie hosta, który chce go z powrotem. Odrzucone: B (link bez zmian), bo usunięty wracałby od razu.
+
+Wszystkie decyzje produktowe z punktu U zebrane (02.12.2026). Dalej: PRD (§Non-Goals, FR-004, nowe FR) i roadmapa za
+zgodą Karola → `/10x-research removal-vote` → `/10x-plan` → `/10x-plan-review`. „Czy widać, kto chce usunąć”
 rozstrzyga twarda zasada anonimowości (niżej): nie widać, najwyżej liczbę głosów.
 
 ## Uwagi
