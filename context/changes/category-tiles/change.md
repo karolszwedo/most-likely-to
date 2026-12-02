@@ -51,5 +51,19 @@ Do zachowania w planie (nie zarzuty): e2e szuka pola po dokładnej nazwie katego
 (`tests/e2e/english.spec.ts:61`, `getByRole("checkbox", { name, exact: true })`), więc ikona `aria-hidden`; po błędzie
 „Wybierz co najmniej jedną kategorię” fokus idzie na pierwsze `[data-slot="checkbox"]` (`NewGameForm.tsx:156`);
 `CATEGORY_TILE` w `/dev/ui-kitchen-sink` (`:881-963`), formularz w `/dev/room-states` i całe okno w `/dev/start-window`;
-oba języki (angielskie nazwy kategorii bywają dłuższe); telefon: R mówi o laptopie, wariant telefonu tylko, jeśli Karol
-zechce.
+oba języki (angielskie nazwy kategorii bywają dłuższe).
+
+Decyzja Karola (02.12.2026): kafelki także na telefonie, głównie pod telefon („kafelki są głównie pod telefon robione”),
+jak kafelki głosowania z T; na laptopie szersza siatka. Galeria pokazuje telefon (390×844, prawdziwa wielkość) i laptop
+(1536×750, całe okno 1:1).
+
+Galeria 1 (02.12.2026; makiety skryptem na prawdziwym ekranie `/dev/start-window?screen=new`, pliki w scratchpadzie
+sesji `762999aa-…\scratchpad\r\`: `gallery.html`, `inject.js`, `shots.mjs`, `icons.mjs`). Pomiar „Załóż grę” od góry
+strony: telefon dziś 1135 px (lista 608 px), laptop dziś 1146 px przy oknie 750. Warianty:
+- telefon (dwie kolumny): A „18+” w każdym kafelku (1151 px, dłużej niż dziś), B „18+” tylko w wybranym (1087), C „18+”
+  pod siatką, wiersz wybranych kategorii, każda osobno (1065), D ikona nad nazwą (1399);
+- laptop: L1 karta 768 px, 4 kolumny, ikona obok nazwy (885), L2 768 px, 4 kolumny, ikona nad nazwą (1000), L3 1024 px,
+  5 kolumn (779), L4 1024 px, 7 kolumn × 2 rzędy (782); przy 1024 px karty głosowania z tła się nie mieszczą;
+- wybrana kategoria: Z1 ramka `primary-text` i ✓ (jak wybór w głosowaniu), Z2 tło `accent` i ✓;
+- ikony: I1 kreski lucide (szare, wybrane niebieskie), I2 kolorowe kółka (kolory `chart-N`), I3 emoji.
+Rekomendacja sesji: C, L4, Z1, I2.
