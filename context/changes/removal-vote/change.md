@@ -37,8 +37,16 @@ i roadmapa → `/10x-research` → `/10x-plan` → `/10x-plan-review`.
    Odrzucone: B (ponad połowa całego pokoju), C (dwie trzecie pozostałych), bo kilka uśpionych telefonów w dużym
    pokoju mogłoby zablokować usunięcie.
 
-Zostały (pojedynczo): 3. czy usuwany widzi, że trwa głosowanie nad nim; 4. jak długo trwa głosowanie i kiedy się
-zeruje (bez timerów); 5. co z nowym linkiem i kluczem kanału (jak przy FR-004). „Czy widać, kto chce usunąć”
+3. (02.12.2026) **Usuwany widzi, że trwa głosowanie nad jego usunięciem, tak jak reszta pokoju, ale nie może w nim
+   głosować ani go zatrzymać** (wariant A). Nic nie dzieje się za jego plecami: może zareagować na Discordzie („dobra,
+   już nie spamuję”), a reszta może odpuścić. Kto głosował za, nie dowie się nigdy. Przyjęty minus: po nieudanym
+   głosowaniu usuwany i tak wie, że ktoś chciał go usunąć; ryzyko dokuczania ponawianymi głosowaniami ma rozwiązać
+   decyzja 4. Odrzucone: B (nie widzi nic, dowiaduje się dopiero z ekranu „Usunięto cię z pokoju”), bo wylatuje
+   znienacka i może to odebrać jak spisek. Obie wersje dało się zrobić naprawdę, nie tylko na pokaz: każdy ekran
+   pobiera z serwera własny widok pokoju (`room_lobby`, jak propozycje pytań widoczne tylko dla prowadzącego).
+
+Zostały (pojedynczo): 4. jak długo trwa głosowanie i kiedy się zeruje (bez timerów); 5. co z nowym linkiem i kluczem
+kanału (jak przy FR-004). „Czy widać, kto chce usunąć”
 rozstrzyga twarda zasada anonimowości (niżej): nie widać, najwyżej liczbę głosów.
 
 ## Uwagi
