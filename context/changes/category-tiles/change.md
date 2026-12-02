@@ -67,3 +67,16 @@ strony: telefon dziś 1135 px (lista 608 px), laptop dziś 1146 px przy oknie 75
 - wybrana kategoria: Z1 ramka `primary-text` i ✓ (jak wybór w głosowaniu), Z2 tło `accent` i ✓;
 - ikony: I1 kreski lucide (szare, wybrane niebieskie), I2 kolorowe kółka (kolory `chart-N`), I3 emoji.
 Rekomendacja sesji: C, L4, Z1, I2.
+
+**Wybór Karola (02.12.2026): A, L4, Z1, I2**:
+- telefon: dwie kolumny kafelków, ikona obok nazwy, pole wyboru w rogu kafelka, pod nazwą znaczek „18+” w każdym
+  kafelku (szary i wyłączony, dopóki kategoria nie jest wybrana); lista o około 16 px dłuższa niż dziś (przyjęte);
+- laptop (od `lg`): karta „Nowa gra” 1024 px, kafelki w 7 kolumnach × 2 rzędach, ikona nad nazwą, „18+” w kafelku, pole
+  nicku do połowy szerokości; karty głosowania z tła na `/` się nie mieszczą (schować albo przesunąć, technika w planie);
+- wybrana kategoria: jasnoniebieska ramka 2 px (`primary-text`) i ✓ w polu wyboru, jak wybór w głosowaniu
+  (`CHOICE_GRID_TILE`), tło kafelka bez zmian;
+- ikony: lucide w kolorowych kółkach (kolory `chart-N`, przezroczyste tło w tym samym kolorze); mapa id → ikona i kolor
+  po stronie ekranu, test pilnuje, że każda kategoria ma ikonę; pary kontrastu ikon na `muted` w `scripts/contrast.mjs`.
+Dalej `/10x-plan category-tiles` (lżejszy cykl, bez research): cały kafelek klikalny bez zagnieżdżania pola 18+ w
+etykiecie kategorii, fokus, angielskie nazwy (dłuższe), `/dev/ui-kitchen-sink` (`CATEGORY_TILE`), `/dev/room-states`,
+`/dev/start-window`, e2e `english.spec.ts:61` (pole po dokładnej nazwie kategorii).
