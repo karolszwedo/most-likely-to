@@ -1,10 +1,24 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Play, TriangleAlert, User } from "lucide-react";
+import { Check, Play, TriangleAlert, User } from "lucide-react";
+import { Checkbox as CheckboxPrimitive } from "radix-ui";
 import { FormField } from "@/components/auth/FormField";
 import { ServerError } from "@/components/auth/ServerError";
 import { SubmitButton } from "@/components/auth/SubmitButton";
 import { useSubmitPending } from "@/components/auth/useSubmitPending";
-import { TILE_LIST, TILE_ON_CARD } from "@/components/room/surfaces";
+import {
+  ADULT_PILL,
+  ADULT_PILL_PLACE,
+  ADULT_PILL_TICK,
+  ADULT_PILL_TICK_ICON,
+  CATEGORY_BOX,
+  CATEGORY_CIRCLE,
+  CATEGORY_GRID,
+  CATEGORY_HEAD,
+  CATEGORY_ICON,
+  CATEGORY_NAME,
+  CATEGORY_TILE,
+  categoryLook,
+} from "@/components/room/category-tiles";
 import { useNickField } from "@/components/room/useNickField";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -17,10 +31,7 @@ import { cn } from "@/lib/utils";
 import { NICK_MAX_LENGTH, nickLength } from "@/lib/rooms/shared";
 
 // Only id and name: the page passes them as props, so the question base itself never reaches the browser (lessons.md).
-// A category's tile on the form's card: the category's checkbox and its 18+; exported for the states' matrix
-// (/dev/ui-kitchen-sink).
-export const CATEGORY_TILE = `${TILE_ON_CARD} flex items-center justify-between gap-4 px-3 py-2.5`;
-
+// The tiles' look and the icons: src/components/room/category-tiles.ts.
 interface Category {
   id: string;
   name: string;
@@ -37,6 +48,8 @@ interface Preview {
   nick?: string;
   // The categories picked at the start; without it none is, as on the real page.
   picked?: readonly string[];
+  // The categories whose 18+ is on at the start (shown only in a picked one); without it every 18+ is off.
+  adult?: readonly string[];
   showErrors?: boolean;
   confirming?: boolean;
   pending?: boolean;
@@ -89,6 +102,43 @@ export function pickAllCategories(
   return Object.fromEntries(Object.entries(choices).map(([id, choice]) => [id, { ...choice, on }]));
 }
 
+interface AdultPillProps {
+  id: string;
+  // The category's id, posted as "adult" while the pill is on.
+  value: string;
+  checked: boolean;
+  disabled: boolean;
+  onCheckedChange?: (checked: boolean) => void;
+  // The visible word ("18+") and, for a screen reader, which category it is in.
+  text: string;
+  spoken: string;
+  className?: string;
+}
+
+// A category's 18+ (category-tiles.ts, ADULT_PILL): a Radix checkbox drawn as a pill, with no label of its own (its
+// name is its own words, "18+ w kategorii X") and without data-slot="checkbox", so the error's focus never lands on
+// it. Props only, so /dev/ui-kitchen-sink draws it without an island. In a form Radix adds the hidden input that posts
+// name and value; a disabled pill posts nothing.
+export function AdultPill({ id, value, checked, disabled, onCheckedChange, text, spoken, className }: AdultPillProps) {
+  return (
+    <CheckboxPrimitive.Root
+      id={id}
+      name="adult"
+      value={value}
+      checked={checked}
+      disabled={disabled}
+      onCheckedChange={(state) => onCheckedChange?.(state === true)}
+      className={cn(ADULT_PILL, className)}
+    >
+      <CheckboxPrimitive.Indicator className={ADULT_PILL_TICK}>
+        <Check aria-hidden="true" strokeWidth={3} className={ADULT_PILL_TICK_ICON} />
+      </CheckboxPrimitive.Indicator>
+      {text}
+      <span className="sr-only"> {spoken}</span>
+    </CheckboxPrimitive.Root>
+  );
+}
+
 // The island's root: the page's language (lang, from Astro.locals.lang) for the dictionary of its whole tree.
 export default function NewGameForm({ lang, ...props }: Props & { lang: UiLang }) {
   return (
@@ -110,7 +160,10 @@ function NewGameFormContent({ categories, roomToClose, serverError, preview }: P
     Object.fromEntries(
       categories.map((category) => [
         category.id,
-        { on: preview?.picked?.includes(category.id) ?? false, adult: false },
+        {
+          on: preview?.picked?.includes(category.id) ?? false,
+          adult: preview?.adult?.includes(category.id) ?? false,
+        },
       ]),
     ),
   );
@@ -183,6 +236,8 @@ function NewGameFormContent({ categories, roomToClose, serverError, preview }: P
           error={errors.nick}
           hint={texts.nickHint(NICK_MAX_LENGTH)}
           icon={<User className="size-4" />}
+          // On a laptop's wide card (category-tiles, L4) the field keeps about half of its width.
+          className="@3xl/field-group:max-w-md"
           endContent={
             <span
               aria-hidden="true"
@@ -209,43 +264,50 @@ function NewGameFormContent({ categories, roomToClose, serverError, preview }: P
             </Button>
           </div>
           <FieldDescription>{texts.categoriesHint}</FieldDescription>
-          <ul className={TILE_LIST}>
+          {/* A tile per category (category-tiles.ts): the checkbox first, so Tab goes "category → its 18+" and the
+              error's focus lands on the first category; the label, the name alone, stretched over the whole tile;
+              the icon hidden from a screen reader, so the checkbox's name is the category's name alone. */}
+          <ul className={CATEGORY_GRID}>
             {categories.map((category) => {
               const choice = choices[category.id];
               const categoryId = `${idPrefix}category-${category.id}`;
-              const adultId = `${idPrefix}adult-${category.id}`;
+              const look = categoryLook(category.id);
+              const Icon = look?.icon;
               return (
                 <li key={category.id} className={CATEGORY_TILE}>
-                  <div className="flex items-center gap-3">
-                    <Checkbox
-                      id={categoryId}
-                      name="category"
-                      value={category.id}
-                      checked={choice.on}
-                      onCheckedChange={(checked) => {
-                        setChoice(category.id, { on: checked === true });
-                      }}
-                      aria-invalid={errors.categories ? true : undefined}
-                    />
-                    <Label htmlFor={categoryId}>{category.name}</Label>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {/* Off while the category is off; a disabled checkbox is not posted either. */}
-                    <Checkbox
-                      id={adultId}
-                      name="adult"
-                      value={category.id}
-                      checked={choice.on && choice.adult}
-                      disabled={!choice.on}
-                      onCheckedChange={(checked) => {
-                        setChoice(category.id, { adult: checked === true });
-                      }}
-                    />
-                    <Label htmlFor={adultId} className="text-muted-foreground">
-                      {texts.adult}
-                      <span className="sr-only"> {texts.adultIn(category.name)}</span>
+                  <Checkbox
+                    id={categoryId}
+                    name="category"
+                    value={category.id}
+                    checked={choice.on}
+                    onCheckedChange={(checked) => {
+                      setChoice(category.id, { on: checked === true });
+                    }}
+                    aria-invalid={errors.categories ? true : undefined}
+                    data-category=""
+                    className={CATEGORY_BOX}
+                  />
+                  <div className={CATEGORY_HEAD}>
+                    <span aria-hidden="true" className={cn(CATEGORY_CIRCLE, look?.tone)}>
+                      {Icon && <Icon className={CATEGORY_ICON} />}
+                    </span>
+                    <Label htmlFor={categoryId} className={CATEGORY_NAME}>
+                      {category.name}
                     </Label>
                   </div>
+                  {/* Off while the category is off; a disabled checkbox is not posted either. */}
+                  <AdultPill
+                    id={`${idPrefix}adult-${category.id}`}
+                    value={category.id}
+                    checked={choice.on && choice.adult}
+                    disabled={!choice.on}
+                    onCheckedChange={(checked) => {
+                      setChoice(category.id, { adult: checked });
+                    }}
+                    text={texts.adult}
+                    spoken={texts.adultIn(category.name)}
+                    className={ADULT_PILL_PLACE}
+                  />
                 </li>
               );
             })}

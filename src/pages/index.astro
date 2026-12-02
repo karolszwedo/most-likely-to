@@ -10,6 +10,7 @@ import OpenRoomNotice from "@/components/room/OpenRoomNotice.astro";
 import RoomCard from "@/components/room/RoomCard.astro";
 import StartBackdrop from "@/components/room/StartBackdrop.astro";
 import StartBubble from "@/components/room/StartBubble.astro";
+import { NEW_GAME_COLUMN, START_COLUMN } from "@/components/room/start-backdrop";
 import { homeScreenPlatform } from "@/lib/home-screen";
 import { htmlLang, messages } from "@/lib/i18n";
 import { roomErrorMessage } from "@/lib/rooms/errors";
@@ -47,10 +48,12 @@ const roomToClose = openRoom?.hasGuests ? { players: openRoom.players } : null;
 
 <Layout lang={lang} title={user ? t.pages.titles.newGame : undefined}>
   {/* Both branches stand under the big logo (GameLogo; Landing has its own), so the bar leaves the name out, and in
-      front of the start screens' backdrop; the phone's bubble ends the content (StartBubble; Landing has its own). */}
-  <StartBackdrop />
+      front of the start screens' backdrop; the phone's bubble ends the content (StartBubble; Landing has its own).
+      The signed-in host's "Nowa gra" is 1024 px wide from lg (the categories' tiles, category-tiles), with no vote's
+      cards in the backdrop, as they do not fit beside it (start-backdrop.ts, the geometry). */}
+  <StartBackdrop cards={!user} />
   <AppHeader logo />
-  <main class="mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-8">
+  <main class:list={user ? NEW_GAME_COLUMN : START_COLUMN}>
     {user ? (
       <>
         <GameLogo />

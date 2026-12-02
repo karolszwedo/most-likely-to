@@ -66,6 +66,9 @@ const categories = categoryChoices(htmlLang(lang));
 // form show two picked, the last two of the base, next to "Załóż grę".
 const twoPicked = categories.slice(-2).map(({ id }) => id);
 const allPicked = categories.map(({ id }) => id);
+// The categories' tiles (category-tiles) with a few picked and 18+ on in one, as in Karol's gallery of 2026-12-02.
+const somePicked = ["imprezy", "wpadki-i-obciach", "gry-i-internet", "popkultura", "randki-i-zwiazki"];
+const oneAdult = ["imprezy"];
 const newGameCard = {
   title: t.host.newGameCard.title,
   description: t.host.newGameCard.description,
@@ -1376,6 +1379,20 @@ const CHAT_STATES: ChatState[] = [
               <NewGameForm
                 categories={categories}
                 preview={{ idPrefix: "new-all-picked", nick: "Ola", picked: allPicked }}
+                lang={lang}
+                client:load
+              />
+            </RoomCard>
+          </section>
+
+          <section id="new-some-picked-adult" class="flex w-full max-w-lg flex-col gap-3">
+            <h2 class="text-muted-foreground text-sm font-medium">
+              2d. Nowa gra: kilka wybranych kategorii, 18+ włączone w „Imprezach” (kafelki telefonu)
+            </h2>
+            <RoomCard titleAs="h2" {...newGameCard}>
+              <NewGameForm
+                categories={categories}
+                preview={{ idPrefix: "new-some-picked-adult", nick: "Ola", picked: somePicked, adult: oneAdult }}
                 lang={lang}
                 client:load
               />

@@ -262,19 +262,19 @@ Nie dotyczy: bez bazy i bez zmiany tego, co formularz wysyła.
 
 #### Automated
 
-- [ ] 1.1 Lint przechodzi z nowymi parami kontrastu: `npm run lint`
-- [ ] 1.2 Typy przechodzą: `npx astro check`
-- [ ] 1.3 Testy jednostkowe przechodzą, w tym nowy `tests/unit/category-tiles.test.ts` i bez zmian w wyroczni `tests/unit/new-game-form.test.ts`: `npm test`
-- [ ] 1.4 Build przechodzi (w nim kontrola, że pytania bazy nie trafiły do `dist/client`): `npm run build`
-- [ ] 1.5 Lista testów e2e dalej się buduje: `npx playwright test --list`
+- [x] 1.1 Lint przechodzi z nowymi parami kontrastu: `npm run lint`
+- [x] 1.2 Typy przechodzą: `npx astro check`
+- [x] 1.3 Testy jednostkowe przechodzą, w tym nowy `tests/unit/category-tiles.test.ts` i bez zmian w wyroczni `tests/unit/new-game-form.test.ts`: `npm test`
+- [x] 1.4 Build przechodzi (w nim kontrola, że pytania bazy nie trafiły do `dist/client`): `npm run build`
+- [x] 1.5 Lista testów e2e dalej się buduje: `npx playwright test --list`
 
 #### Manual
 
-- [ ] 1.6 `/dev/start-window?screen=new` na telefonie (390 px) po polsku i `?lang=en`: 2 kolumny, „18+” i pole wyboru w dolnym wierszu, żadna nazwa nie wchodzi pod pole wyboru ani nie łamie się w środku słowa
-- [ ] 1.7 `/dev/start-window?screen=new` na laptopie (1536×750) po polsku i `?lang=en`: kolumna 1024 px, 7 × 2 kafelki z ikoną nad nazwą, w tle bez kart głosowania; `?screen=home` i `?screen=signin` jak przed zmianą
-- [ ] 1.8 Kliknięcie w kafelek, w jego nazwę, w ikonę i w szare „18+” wybiera kategorię, a w aktywne „18+” przełącza tylko 18+; Tab przechodzi „kategoria → jej 18+”; po „Załóż grę” bez kategorii fokus jest na pierwszym polu kategorii
-- [ ] 1.9 `/dev/ui-kitchen-sink` pokazuje wiersze kafelka kategorii i pigułki „18+” we wszystkich stanach
-- [ ] 1.10 Karol akceptuje zrzuty (telefon w prawdziwej wielkości, laptop jako całe okno 1:1, po polsku i po angielsku, z kilkoma wybranymi kategoriami i 18+ w jednej), w tym kolory ikon
+- [x] 1.6 `/dev/start-window?screen=new` na telefonie (390 px) po polsku i `?lang=en`: 2 kolumny, „18+” i pole wyboru w dolnym wierszu, żadna nazwa nie wchodzi pod pole wyboru ani nie łamie się w środku słowa
+- [x] 1.7 `/dev/start-window?screen=new` na laptopie (1536×750) po polsku i `?lang=en`: kolumna 1024 px, 7 × 2 kafelki z ikoną nad nazwą, w tle bez kart głosowania; `?screen=home` i `?screen=signin` jak przed zmianą
+- [x] 1.8 Kliknięcie w kafelek, w jego nazwę, w ikonę i w szare „18+” wybiera kategorię, a w aktywne „18+” przełącza tylko 18+; Tab przechodzi „kategoria → jej 18+”; po „Załóż grę” bez kategorii fokus jest na pierwszym polu kategorii
+- [x] 1.9 `/dev/ui-kitchen-sink` pokazuje wiersze kafelka kategorii i pigułki „18+” we wszystkich stanach
+- [x] 1.10 Karol akceptuje zrzuty (telefon w prawdziwej wielkości, laptop jako całe okno 1:1, po polsku i po angielsku, z kilkoma wybranymi kategoriami i 18+ w jednej), w tym kolory ikon
 
 ### Phase 2: Test e2e kafelków, reguła i PR
 

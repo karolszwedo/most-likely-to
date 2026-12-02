@@ -12,6 +12,7 @@ import NewGameForm from "@/components/room/NewGameForm";
 import RoomCard from "@/components/room/RoomCard.astro";
 import StartBackdrop from "@/components/room/StartBackdrop.astro";
 import StartBubble from "@/components/room/StartBubble.astro";
+import { NEW_GAME_COLUMN, START_COLUMN } from "@/components/room/start-backdrop";
 import { homeScreenPlatform } from "@/lib/home-screen";
 import { htmlLang, messages } from "@/lib/i18n";
 import { categoryChoices } from "@/lib/rounds/draw";
@@ -19,11 +20,12 @@ import { categoryChoices } from "@/lib/rounds/draw";
 // One start screen in the real page's frame (start-screens-ui: the big logo, and the bar without the game's name), for
 // screenshots of the whole window on a phone and a laptop and for checking ?lang=en|xx: /dev/start-window?screen=home;
 // without a query, the list of screens. home is / for someone not signed in (Landing), new the signed-in host's
-// "Nowa gra" on / without an open room, signin /auth/signin with the switch of the language in its corner. The first
-// visit of /j/<code> has the same frame: /dev/link-window?state=join. As on the real pages, a phone's user agent adds
-// the line about the game's icon (HomeScreenHint). The forms are their previews, as on /dev/room-states: "Nowa gra"
-// does not read the remembered nick, but sending a form really goes to the API (a signed-in host creates a room, the
-// sign-in form signs in), and "Wyloguj" really signs out. Local only; a production build answers an empty 404.
+// "Nowa gra" on / without an open room (its 1024 px column from lg and the backdrop without the vote's cards, with the
+// page's classes: START_COLUMN, NEW_GAME_COLUMN), signin /auth/signin with the switch of the language in its corner.
+// The first visit of /j/<code> has the same frame: /dev/link-window?state=join. As on the real pages, a phone's user
+// agent adds the line about the game's icon (HomeScreenHint). The forms are their previews, as on /dev/room-states:
+// "Nowa gra" does not read the remembered nick, but sending a form really goes to the API (a signed-in host creates a
+// room, the sign-in form signs in), and "Wyloguj" really signs out. Local only; a production build answers an empty 404.
 const isDev = import.meta.env.DEV;
 if (!isDev) {
   Astro.response.status = 404;
@@ -63,16 +65,16 @@ const next = Astro.url.pathname + Astro.url.search;
       <Layout lang={lang}>
         <StartBackdrop />
         <AppHeader signedIn={false} logo switchPreview={{}} />
-        <main class="mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-8">
+        <main class:list={START_COLUMN}>
           <Landing>{platform && <HomeScreenHint platform={platform} />}</Landing>
         </main>
       </Layout>
     )}
     {screen === "new" && (
       <Layout lang={lang} title={t.pages.titles.newGame}>
-        <StartBackdrop />
+        <StartBackdrop cards={false} />
         <AppHeader signedIn logo switchPreview={{}} />
-        <main class="mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-8">
+        <main class:list={NEW_GAME_COLUMN}>
           <GameLogo />
           <RoomCard title={t.host.newGameCard.title} description={t.host.newGameCard.description}>
             <NewGameForm categories={categories} preview={{ idPrefix: "start-new" }} lang={lang} client:load />
