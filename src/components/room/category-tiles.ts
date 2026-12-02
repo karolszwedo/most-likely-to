@@ -107,7 +107,7 @@ export const CATEGORY_NAME =
 // label. Its own focus ring, as the tile's ring is the category's. input, muted-foreground and ring/50 on muted and
 // primary-foreground on primary are pairs of scripts/contrast.mjs.
 export const ADULT_PILL =
-  "relative z-10 inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-input px-2.5 text-xs font-semibold text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground";
+  "relative z-10 inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-input px-2.5 text-xs font-semibold text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground";
 export const ADULT_PILL_TICK = "grid place-items-center";
 export const ADULT_PILL_TICK_ICON = "size-3";
 // The pill's place in the tile: at the bottom (mt-auto, so the pills of one row line up), under the name on a phone
