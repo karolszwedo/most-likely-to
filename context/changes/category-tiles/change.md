@@ -1,7 +1,7 @@
 ---
 change_id: category-tiles
 title: Kategorie nowej gry na laptopie jako siatka kafelków z ikonką
-status: new
+status: planned
 created: 2026-12-02
 updated: 2026-12-02
 archived_at: null
