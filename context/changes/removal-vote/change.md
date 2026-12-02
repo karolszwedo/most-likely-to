@@ -45,8 +45,18 @@ i roadmapa → `/10x-research` → `/10x-plan` → `/10x-plan-review`.
    znienacka i może to odebrać jak spisek. Obie wersje dało się zrobić naprawdę, nie tylko na pokaz: każdy ekran
    pobiera z serwera własny widok pokoju (`room_lobby`, jak propozycje pytań widoczne tylko dla prowadzącego).
 
-Zostały (pojedynczo): 4. jak długo trwa głosowanie i kiedy się zeruje (bez timerów); 5. co z nowym linkiem i kluczem
-kanału (jak przy FR-004). „Czy widać, kto chce usunąć”
+4. (02.12.2026) **Głosowanie trwa do drugiego następnego pytania**: wariant A (do następnego pytania) wydłużony przez
+   Karola („daj, że wisi do drugiego następnego pytania”). Głosowanie otwarte przy pytaniu 5 (w trakcie głosowania w
+   rundzie albo na ekranie wyniku) trwa jeszcze przez całe pytanie 6, a gdy prowadzący przejdzie do pytania 7, głosy
+   „Za” przepadają; kto dalej chce, otwiera je od nowa. Ruch prowadzącego dalej to następne pytanie albo pominięcie
+   pytania; koniec gry kończy głosowanie zawsze. Doprecyzowanie sesji, Karol może je poprawić: głosowanie otwarte w
+   poczekalni trwa przez pierwsze pytanie i przepada przy drugim (start gry liczy się jak pierwszy ruch). Bez timerów:
+   głosowanie mierzy się pytaniami, nie czasem. Wobec samego A: pokój ma więcej czasu, a prowadzący, który chciałby
+   głosowanie „zbić”, musiałby przejść dalej dwa razy; za to głos „Za” sprzed pytania wciąż się liczy, a para „kto
+   chce usunąć kogo” leży w bazie przez dwa pytania, nie jedno. Odrzucone: B (do końca gry z cofaniem głosu), bo stary
+   głos zostaje na cały wieczór, a napis „głosowanie nad tobą” mógłby wisieć nad usuwanym godzinami.
+
+Zostały (pojedynczo): 5. co z nowym linkiem i kluczem kanału (jak przy FR-004). „Czy widać, kto chce usunąć”
 rozstrzyga twarda zasada anonimowości (niżej): nie widać, najwyżej liczbę głosów.
 
 ## Uwagi
