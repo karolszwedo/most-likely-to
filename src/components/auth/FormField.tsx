@@ -14,6 +14,8 @@ interface FormFieldProps {
   hint?: string;
   icon: ReactNode;
   endContent?: ReactNode;
+  // The Field's own layout next to the form's, e.g. a narrower nick field on the wide "Nowa gra" (category-tiles).
+  className?: string;
 }
 
 export function FormField({
@@ -28,13 +30,14 @@ export function FormField({
   hint,
   icon,
   endContent,
+  className,
 }: FormFieldProps) {
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
   const describedBy = error ? errorId : hint ? hintId : undefined;
 
   return (
-    <Field data-invalid={error ? true : undefined}>
+    <Field data-invalid={error ? true : undefined} className={className}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <InputGroup>
         <InputGroupAddon>{icon}</InputGroupAddon>

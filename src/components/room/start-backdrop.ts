@@ -19,7 +19,15 @@ import type { Messages } from "@/lib/i18n";
 // (window − 512) / 2, only 256 px at 1024. So from lg a question mark or an emote stands in its gutter with its whole
 // width at 1024 px: on the right from 3/4 + a little, on the left ending before 1/4, and the marks near the top keep
 // off the big logo (GameLogo, about 540 px wide over the column). The card (w-72, 288 px) needs 384 px a side, so it
-// comes only from xl (1280 px), 1/32 to 1/24 of the window from its edge.
+// comes only from xl (1280 px), 1/32 to 1/24 of the window from its edge. The signed-in host's "Nowa gra" on / is the
+// one start screen with a wider column from lg (NEW_GAME_COLUMN, 1024 px: the categories' tiles in seven columns,
+// category-tiles, Karol's L4 of 2026-12-02): beside it the cards do not fit even at 1536 px, so that page draws the
+// backdrop without them (StartBackdrop cards={false}); its question marks and emotes stay, partly behind the card.
+
+// The start screens' column (the page's <main>): / for someone not signed in, and its preview on /dev/start-window.
+export const START_COLUMN = "mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-8";
+// The signed-in host's "Nowa gra" on /: the same column, 1024 px wide from lg.
+export const NEW_GAME_COLUMN = "mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-8 lg:max-w-5xl";
 
 type Question = keyof Messages["start"]["questions"];
 type Nick = keyof Messages["start"]["nicks"];

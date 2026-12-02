@@ -31,7 +31,18 @@ import {
 import { PLAYER_ROW } from "@/components/room/CohostButton";
 import { REQUEST_TILE } from "@/components/room/JoinRequests";
 import HeaderActions from "@/components/room/HeaderActions";
-import { CATEGORY_TILE } from "@/components/room/NewGameForm";
+import {
+  ADULT_PILL_PLACE,
+  CATEGORY_BOX,
+  CATEGORY_CIRCLE,
+  CATEGORY_GRID,
+  CATEGORY_HEAD,
+  CATEGORY_ICON,
+  CATEGORY_ICONS,
+  CATEGORY_NAME,
+  CATEGORY_TILE,
+} from "@/components/room/category-tiles";
+import { AdultPill } from "@/components/room/NewGameForm";
 import { BUSY_BUTTON } from "@/components/room/QuestionField";
 import { CHOICE_LABEL, RADIO } from "@/components/room/RoundVoting";
 import {
@@ -211,10 +222,156 @@ function nickCounter(length: number) {
   );
 }
 const NICK_HINT = t.host.newGameForm.nickHint(NICK_MAX_LENGTH);
-// The 18+ checkbox's words for a screen reader, after its visible label, as NewGameForm writes them.
-const ADULT_IN = ` ${t.host.newGameForm.adultIn("Imprezy")}`;
 // FormField is a controlled field; without an island nothing listens, and typing changes only the page.
 const ignore = (): void => undefined;
+
+// A category's tile of "Nowa gra" and its 18+ pill (category-tiles, Karol's picks A, L4, Z1, I2 of 2026-12-02), drawn
+// with NewGameForm's classes and its AdultPill, so the matrix shows the real elements: the picked line and the focus
+// ring come from has-[…] on the category's checkbox (data-category), as on the screen. No field-group container here,
+// so every cell shows the phone's tile (two columns); /dev/start-window?screen=new shows the laptop's. The sample is
+// "Imprezy" with its icon, as the picked state changes only the line round the tile. A cell's ids: the category's
+// checkbox and the pill (the live controls of the hover and focus columns: category-tile-hover, adult-pill-focus).
+const SAMPLE_CATEGORY = { id: "imprezy", name: "Imprezy" };
+const SAMPLE_LOOK = CATEGORY_ICONS[SAMPLE_CATEGORY.id];
+const SampleIcon = SAMPLE_LOOK.icon;
+const SAMPLE_ADULT_IN = t.host.newGameForm.adultIn(SAMPLE_CATEGORY.name);
+
+interface TileCell {
+  state: string;
+  caption: string;
+  // The category picked (✓ and the light Blurple line; its 18+ live) and its 18+ turned on.
+  picked: boolean;
+  adult: boolean;
+  // "Wybierz co najmniej jedną kategorię" under the list, and aria-invalid on the category's checkbox.
+  error: boolean;
+  note: string | null;
+}
+type TileRow = "category-tile" | "adult-pill";
+function tileIds(row: TileRow, state: string): { category: string; adult: string } {
+  return row === "category-tile"
+    ? { category: `category-tile-${state}`, adult: `category-tile-${state}-adult` }
+    : { category: `adult-pill-${state}-category`, adult: `adult-pill-${state}` };
+}
+
+const CATEGORY_TILE_CELLS: readonly (TileCell | NotApplicableCell)[] = [
+  {
+    state: "default",
+    caption: "Domyślny",
+    picked: false,
+    adult: false,
+    error: false,
+    note: "Kategoria niewybrana: „18+” szare i wyłączone.",
+  },
+  {
+    state: "hover",
+    caption: "Najechanie",
+    picked: false,
+    adult: false,
+    error: false,
+    note: "Pod kursorem kafelek się nie zmienia, jak w grze; w grze kliknięcie w dowolne miejsce kafelka, także w szare „18+”, wybiera kategorię (tu bez wyspy nic się nie zmienia).",
+  },
+  {
+    state: "focus",
+    caption: "Fokus z klawiatury",
+    picked: false,
+    adult: false,
+    error: false,
+    note: "Pierścień fokusu obwodzi cały kafelek; samo pole wyboru nie ma własnego.",
+  },
+  {
+    state: "picked",
+    caption: "Wybrany",
+    picked: true,
+    adult: false,
+    error: false,
+    note: "Jasnoniebieska ramka i ✓, tło bez zmian; „18+” robi się czynne.",
+  },
+  {
+    state: "disabled",
+    caption: "Zablokowany",
+    reason: "kategoria jest zawsze czynna; zablokowane bywa tylko jej „18+” (wiersz niżej).",
+  },
+  { state: "error", caption: "Błąd", picked: false, adult: false, error: true, note: null },
+  {
+    state: "empty",
+    caption: "Pusty",
+    reason: "lista kategorii jest zawsze pełna (baza pytań), a nic niewybrane to stan błędu.",
+  },
+  {
+    state: "loading",
+    caption: "Ładowanie",
+    reason: "przy „Zakładanie…” czeka guzik, a kafelki zostają czynne.",
+  },
+];
+
+const ADULT_PILL_CELLS: readonly (TileCell | NotApplicableCell)[] = [
+  {
+    state: "default",
+    caption: "Domyślna: zablokowana",
+    picked: false,
+    adult: false,
+    error: false,
+    note: "Kategoria niewybrana: przygaszona i przepuszcza stuknięcie do kafelka, więc wybiera samą kategorię.",
+  },
+  {
+    state: "active",
+    caption: "Czynna",
+    picked: true,
+    adult: false,
+    error: false,
+    note: "Kategoria wybrana, pytania 18+ wyłączone.",
+  },
+  {
+    state: "hover",
+    caption: "Najechanie",
+    picked: true,
+    adult: false,
+    error: false,
+    note: "Pod kursorem pigułka się nie zmienia, jak w grze.",
+  },
+  {
+    state: "focus",
+    caption: "Fokus z klawiatury",
+    picked: true,
+    adult: false,
+    error: false,
+    note: "Własny pierścień fokusu, a kafelek bez pierścienia.",
+  },
+  {
+    state: "on",
+    caption: "Włączona",
+    picked: true,
+    adult: true,
+    error: false,
+    note: "Pytania 18+ w tej kategorii: tło Blurple, biały tekst i ✓.",
+  },
+  {
+    state: "error",
+    caption: "Błąd",
+    reason: "„18+” nie ma stanu błędu; brak kategorii pokazuje kafelek kategorii.",
+  },
+  { state: "empty", caption: "Pusty", reason: "każda kategoria ma swoje „18+”." },
+  {
+    state: "loading",
+    caption: "Ładowanie",
+    reason: "przy „Zakładanie…” czeka guzik, a „18+” zostaje, jakie było.",
+  },
+];
+const TILE_ROWS: readonly { row: TileRow; heading: string; where: string; cells: typeof CATEGORY_TILE_CELLS }[] = [
+  {
+    row: "category-tile",
+    heading: "Kafelek kategorii",
+    where:
+      "Kategoria w „Nowej grze” (CATEGORY_TILE w CATEGORY_GRID, category-tiles.ts): ikona w kolorowym kółku, nazwa, „18+” i pole wyboru; cały kafelek wybiera kategorię",
+    cells: CATEGORY_TILE_CELLS,
+  },
+  {
+    row: "adult-pill",
+    heading: "Pigułka „18+”",
+    where: "Pytania 18+ kategorii w jej kafelku (AdultPill w NewGameForm.tsx, ADULT_PILL): pole wyboru jako pigułka",
+    cells: ADULT_PILL_CELLS,
+  },
+];
 
 // The vote's radio and label, the request's tile and the category's tile come from their views, so the matrix shows the
 // game as it is. The tile around the radio shows the choice and the focus.
@@ -866,131 +1023,62 @@ function gridTiles(cell: GridCell) {
           </div>
         </section>
 
-        <section aria-labelledby="checkbox-heading" class="flex flex-col gap-3">
-          <div class="flex flex-col gap-1">
-            <h3 id="checkbox-heading" class:list={ROW_HEADING}>
-              Pole wyboru
-            </h3>
-            <p class:list={NOTE}>Kategoria i jej 18+ w „Nowej grze”: kafelek na karcie (TILE_ON_CARD)</p>
-          </div>
-          <div class:list={CELLS_WIDE}>
-            <div class:list={CELL} data-cell="checkbox:default">
-              <p class:list={CAPTION}>Domyślny</p>
-              <div class:list={[SURFACE, "p-3"]}>
-                <ul class:list={TILE_LIST}>
-                  <li class:list={CATEGORY_TILE}>
-                    <div class="flex items-center gap-3">
-                      <Checkbox id="checkbox-default" checked />
-                      <Label htmlFor="checkbox-default">Imprezy</Label>
-                    </div>
-                    <div class="flex items-center gap-2">
-                      <Checkbox id="checkbox-default-adult" />
-                      <Label htmlFor="checkbox-default-adult" className="text-muted-foreground">
-                        {t.host.newGameForm.adult}
-                        <span class="sr-only">{ADULT_IN}</span>
-                      </Label>
-                    </div>
-                  </li>
-                </ul>
-              </div>
+        {TILE_ROWS.map(({ row, heading, where, cells }) => (
+          <section aria-labelledby={`${row}-heading`} class="flex flex-col gap-3">
+            <div class="flex flex-col gap-1">
+              <h3 id={`${row}-heading`} class:list={ROW_HEADING}>
+                {heading}
+              </h3>
+              <p class:list={NOTE}>{where}</p>
             </div>
-            <div class:list={CELL} data-cell="checkbox:hover">
-              <p class:list={CAPTION}>Najechanie</p>
-              <div class:list={[SURFACE, "p-3"]}>
-                <ul class:list={TILE_LIST}>
-                  <li class:list={CATEGORY_TILE}>
-                    <div class="flex items-center gap-3">
-                      <Checkbox id="checkbox-hover" checked />
-                      <Label htmlFor="checkbox-hover">Imprezy</Label>
+            <div class:list={CELLS_WIDE}>
+              {cells.map((cell) =>
+                "reason" in cell ? (
+                  <div class:list={CELL} data-cell={`${row}:${cell.state}`}>
+                    <p class:list={CAPTION}>{cell.caption}</p>
+                    <p class:list={NOT_APPLICABLE}>Nie dotyczy: {cell.reason}</p>
+                  </div>
+                ) : (
+                  <div class:list={CELL} data-cell={`${row}:${cell.state}`}>
+                    <p class:list={CAPTION}>{cell.caption}</p>
+                    <div class:list={[SURFACE, "flex flex-col gap-3 p-3"]}>
+                      <ul class:list={CATEGORY_GRID}>
+                        <li class:list={CATEGORY_TILE}>
+                          <Checkbox
+                            id={tileIds(row, cell.state).category}
+                            checked={cell.picked}
+                            aria-invalid={cell.error ? true : undefined}
+                            data-category=""
+                            className={CATEGORY_BOX}
+                          />
+                          <div class:list={CATEGORY_HEAD}>
+                            <span aria-hidden="true" class:list={[CATEGORY_CIRCLE, SAMPLE_LOOK.tone]}>
+                              <SampleIcon className={CATEGORY_ICON} />
+                            </span>
+                            <Label htmlFor={tileIds(row, cell.state).category} className={CATEGORY_NAME}>
+                              {SAMPLE_CATEGORY.name}
+                            </Label>
+                          </div>
+                          <AdultPill
+                            id={tileIds(row, cell.state).adult}
+                            value={SAMPLE_CATEGORY.id}
+                            checked={cell.picked && cell.adult}
+                            disabled={!cell.picked}
+                            text={t.host.newGameForm.adult}
+                            spoken={SAMPLE_ADULT_IN}
+                            className={ADULT_PILL_PLACE}
+                          />
+                        </li>
+                      </ul>
+                      {cell.error && <FieldError>{t.host.newGameForm.categoriesMissing}</FieldError>}
                     </div>
-                    <div class="flex items-center gap-2">
-                      <Checkbox id="checkbox-hover-adult" />
-                      <Label htmlFor="checkbox-hover-adult" className="text-muted-foreground">
-                        {t.host.newGameForm.adult}
-                        <span class="sr-only">{ADULT_IN}</span>
-                      </Label>
-                    </div>
-                  </li>
-                </ul>
-              </div>
-              <p class:list={NOTE}>Pod kursorem pole wyboru się nie zmienia, jak w grze.</p>
+                    {cell.note !== null && <p class:list={NOTE}>{cell.note}</p>}
+                  </div>
+                ),
+              )}
             </div>
-            <div class:list={CELL} data-cell="checkbox:focus">
-              <p class:list={CAPTION}>Fokus z klawiatury</p>
-              <div class:list={[SURFACE, "p-3"]}>
-                <ul class:list={TILE_LIST}>
-                  <li class:list={CATEGORY_TILE}>
-                    <div class="flex items-center gap-3">
-                      <Checkbox id="checkbox-focus" checked />
-                      <Label htmlFor="checkbox-focus">Imprezy</Label>
-                    </div>
-                    <div class="flex items-center gap-2">
-                      <Checkbox id="checkbox-focus-adult" />
-                      <Label htmlFor="checkbox-focus-adult" className="text-muted-foreground">
-                        {t.host.newGameForm.adult}
-                        <span class="sr-only">{ADULT_IN}</span>
-                      </Label>
-                    </div>
-                  </li>
-                </ul>
-              </div>
-            </div>
-            <div class:list={CELL} data-cell="checkbox:disabled">
-              <p class:list={CAPTION}>Zablokowany</p>
-              <div class:list={[SURFACE, "p-3"]}>
-                <ul class:list={TILE_LIST}>
-                  <li class:list={CATEGORY_TILE}>
-                    <div class="flex items-center gap-3">
-                      <Checkbox id="checkbox-disabled" />
-                      <Label htmlFor="checkbox-disabled">Imprezy</Label>
-                    </div>
-                    <div class="flex items-center gap-2">
-                      <Checkbox id="checkbox-disabled-adult" disabled />
-                      <Label htmlFor="checkbox-disabled-adult" className="text-muted-foreground">
-                        {t.host.newGameForm.adult}
-                        <span class="sr-only">{ADULT_IN}</span>
-                      </Label>
-                    </div>
-                  </li>
-                </ul>
-              </div>
-              <p class:list={NOTE}>18+ jest zablokowane, póki kategoria jest wyłączona.</p>
-            </div>
-            <div class:list={CELL} data-cell="checkbox:error">
-              <p class:list={CAPTION}>Błąd</p>
-              <div class:list={[SURFACE, "flex flex-col gap-3 p-3"]}>
-                <ul class:list={TILE_LIST}>
-                  <li class:list={CATEGORY_TILE}>
-                    <div class="flex items-center gap-3">
-                      <Checkbox id="checkbox-error" aria-invalid={true} />
-                      <Label htmlFor="checkbox-error">Imprezy</Label>
-                    </div>
-                    <div class="flex items-center gap-2">
-                      <Checkbox id="checkbox-error-adult" disabled />
-                      <Label htmlFor="checkbox-error-adult" className="text-muted-foreground">
-                        {t.host.newGameForm.adult}
-                        <span class="sr-only">{ADULT_IN}</span>
-                      </Label>
-                    </div>
-                  </li>
-                </ul>
-                <FieldError>{t.host.newGameForm.categoriesMissing}</FieldError>
-              </div>
-            </div>
-            <div class:list={CELL} data-cell="checkbox:empty">
-              <p class:list={CAPTION}>Pusty</p>
-              <p class:list={NOT_APPLICABLE}>
-                Nie dotyczy: lista kategorii jest zawsze pełna (baza pytań), a nic niezaznaczone to stan błędu.
-              </p>
-            </div>
-            <div class:list={CELL} data-cell="checkbox:loading">
-              <p class:list={CAPTION}>Ładowanie</p>
-              <p class:list={NOT_APPLICABLE}>
-                Nie dotyczy: przy „Zakładanie…” czeka guzik, a pola wyboru zostają czynne.
-              </p>
-            </div>
-          </div>
-        </section>
+          </section>
+        ))}
 
         <section aria-labelledby="tile-heading" class="flex flex-col gap-3">
           <div class="flex flex-col gap-1">

@@ -23,6 +23,13 @@ import { messages } from "@/lib/i18n";
 // above the body's background, which the browser paints on the canvas (html has none of its own); the header and the
 // page's columns have no background of their own here, so it shows between them.
 // data-start-frame: the e2e spec's way in (tests/e2e/start-screens.spec.ts), as no role reaches what is hidden.
+// cards={false}: no vote's cards, for the signed-in host's "Nowa gra" on /, whose 1024 px column leaves them no room
+// (category-tiles; start-backdrop.ts, the geometry).
+interface Props {
+  cards?: boolean;
+}
+
+const { cards = true } = Astro.props;
 const t = messages(Astro.locals.lang).start;
 ---
 
@@ -42,52 +49,54 @@ const t = messages(Astro.locals.lang).start;
       <span class:list={[EMOTE, emote.place]}>{emote.emoji}</span>
     ))}
   </div>
-  <div class="hidden xl:block">
-    {CARDS.map((card, index) => (
-      <div
-        class:list={[
-          SURFACE,
-          "text-card-foreground absolute w-72 p-5 text-left",
-          card.place,
-          CARD_MOTION,
-          card.delay,
-          index > 0 && "motion-reduce:hidden",
-        ]}
-      >
-        <p class="text-muted-foreground text-sm font-semibold">{t.cardLabel}</p>
-        <p class="mt-1.5 text-lg leading-tight font-bold">{t.questions[card.question]}</p>
-        <ul class:list={[TILE_LIST, "mt-4"]}>
-          {card.nicks.map((nick, place) => (
-            <li class:list={[TILE_ON_CARD, "relative flex items-center gap-2.5 px-3 py-2 text-sm font-semibold"]}>
-              {/* The mark: the tile's chosen look and its outline in a layer of their own, which only fades in. */}
-              {place === card.marked && (
-                <span
-                  class:list={[
-                    "bg-accent ring-primary-text absolute inset-0 rounded-sm ring-2",
-                    CARD_MARK_MOTION,
-                    card.delay,
-                  ]}
-                />
-              )}
-              <span class:list={["relative size-3 shrink-0 rounded-full", NICK_DOTS[nick]]} />
-              <span class="relative">{t.nicks[nick]}</span>
-              <span class="border-muted-foreground relative ml-auto size-4.5 shrink-0 rounded-full border-2">
+  {cards && (
+    <div class="hidden xl:block">
+      {CARDS.map((card, index) => (
+        <div
+          class:list={[
+            SURFACE,
+            "text-card-foreground absolute w-72 p-5 text-left",
+            card.place,
+            CARD_MOTION,
+            card.delay,
+            index > 0 && "motion-reduce:hidden",
+          ]}
+        >
+          <p class="text-muted-foreground text-sm font-semibold">{t.cardLabel}</p>
+          <p class="mt-1.5 text-lg leading-tight font-bold">{t.questions[card.question]}</p>
+          <ul class:list={[TILE_LIST, "mt-4"]}>
+            {card.nicks.map((nick, place) => (
+              <li class:list={[TILE_ON_CARD, "relative flex items-center gap-2.5 px-3 py-2 text-sm font-semibold"]}>
+                {/* The mark: the tile's chosen look and its outline in a layer of their own, which only fades in. */}
                 {place === card.marked && (
                   <span
                     class:list={[
-                      "border-primary-text absolute -inset-0.5 grid place-items-center rounded-full border-2",
+                      "bg-accent ring-primary-text absolute inset-0 rounded-sm ring-2",
                       CARD_MARK_MOTION,
                       card.delay,
                     ]}
-                  >
-                    <span class="bg-primary-text size-2 rounded-full" />
-                  </span>
+                  />
                 )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    ))}
-  </div>
+                <span class:list={["relative size-3 shrink-0 rounded-full", NICK_DOTS[nick]]} />
+                <span class="relative">{t.nicks[nick]}</span>
+                <span class="border-muted-foreground relative ml-auto size-4.5 shrink-0 rounded-full border-2">
+                  {place === card.marked && (
+                    <span
+                      class:list={[
+                        "border-primary-text absolute -inset-0.5 grid place-items-center rounded-full border-2",
+                        CARD_MARK_MOTION,
+                        card.delay,
+                      ]}
+                    >
+                      <span class="bg-primary-text size-2 rounded-full" />
+                    </span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  )}
 </div>

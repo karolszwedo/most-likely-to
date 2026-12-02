@@ -80,6 +80,11 @@ const PAIRS = [
   ...PLAYERS.map((name) => [name, "background", UI]),
   // The dots on the tile of a player who has voted ("Gracze" in "Kafelki": VOTED_TILE).
   ...PLAYERS.map((name) => [name, "voted", UI]),
+  // The categories' icons in "Nowa gra" (CATEGORY_ICONS in src/components/room/category-tiles.ts): text-chart-N on its
+  // circle of bg-chart-N/15 over the tile's bg-muted. The colours the map uses, written out by hand; the other six fall
+  // short on that circle. The picked tile's line (primary-text), the focus ring, the 18+ pill's outline (input), its
+  // word (muted-foreground) on muted and the pill turned on (primary-foreground on primary) have their rows above.
+  ...[1, 2, 4, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, 20].map((n) => [`chart-${n}`, ["muted", `chart-${n}/15`], UI]),
 ];
 
 // --- Reading the tokens ---
