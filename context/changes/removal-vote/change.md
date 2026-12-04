@@ -3,7 +3,7 @@ change_id: removal-vote
 title: Głosowanie pokoju nad usunięciem gracza
 status: preparing
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-04
 archived_at: null
 ---
 
@@ -70,6 +70,13 @@ i roadmapa → `/10x-research` → `/10x-plan` → `/10x-plan-review`.
    może podejrzeć bazę (granica z PRD, NFR). Plan dopisuje to do wyjątku w twardej zasadzie `AGENTS.md`. Gość z kontem
    tego śladu nie zostawia: nowa trasa woła bazę bez sesji, gdy jest ciasteczko gracza. Odrzucone: osobny token hosta
    (zmiana `create_room`, ciasteczek i ścieżek hosta, przynajmniej jedna faza więcej).
+
+7. (04.12.2026, Open Question 9.1 z PRD) **Głos „Za” można cofnąć, dopóki głosowanie trwa** (rekomendacja, Karol:
+   „tak”). Po oddaniu głosu obok „Za” pojawia się „Cofnij”. Pomyłkowe „Za” może usunąć kolegę z gry, a pokój może
+   zmienić zdanie, gdy usuwany przeprosi; w rundzie pomyłka nic nie kosztuje, tu kosztuje. Technicznie tanie: przez czas
+   głosowania baza i tak wie, kto zagłosował „za” (research, decyzja 6), więc cofnięcie kasuje ten jeden wpis.
+   Doprecyzowanie sesji, Karol może je poprawić: gdy ostatni głos „Za” zostanie cofnięty, głosowanie się kończy (nikt go
+   już nie chce). Odrzucone: głos ostateczny jak w rundzie (prostszy ekran, ale pomyłki nie da się naprawić).
 
 Wszystkie decyzje produktowe z punktu U zebrane (02.12.2026). Dalej: PRD (§Non-Goals, FR-004, nowe FR) i roadmapa za
 zgodą Karola → `/10x-research removal-vote` → `/10x-plan` → `/10x-plan-review`. „Czy widać, kto chce usunąć”
