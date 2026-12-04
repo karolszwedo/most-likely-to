@@ -93,6 +93,14 @@ i roadmapa → `/10x-research` → `/10x-plan` → `/10x-plan-review`.
    (przy 5 graczach i „2 z 3” ten, kto nie głosował, wie, że zagłosowało dwóch z trzech pozostałych; nazwisk nie zna).
    Odrzucone: bez liczby (usunięcie spada nagle, nikt nie wie, czy głosowanie ma szansę).
 
+10. (04.12.2026, Open Question 9.4 z PRD) **Usunięty głosowaniem widzi ten sam ekran co usunięty przez prowadzącego**
+    (rekomendacja, Karol: „ten sam”): „Usunięto cię z pokoju. Jeśli to pomyłka albo host się zgodzi, możesz wrócić:
+    poproś go o nowy link.” (`page.removed` w słownikach). Tekst nie mówi, kto usunął, więc pasuje do obu dróg; usuwany
+    wie, co się stało, z paska głosowania nad sobą z liczbą głosów (decyzje 3 i 9), a host może go wpuścić nowym linkiem
+    (decyzja 5). Technicznie zero pracy: ekran usuniętego działa już dla usunięcia, którego nikt z prowadzących nie
+    kliknął (research, Summary 4). Odrzucone: osobny tekst („Pokój zagłosował za twoim usunięciem.”), bo wymaga śladu
+    po usuniętym w bazie dłuższego niż głosowanie (wzór `moved`).
+
 Wszystkie decyzje produktowe z punktu U zebrane (02.12.2026). Dalej: PRD (§Non-Goals, FR-004, nowe FR) i roadmapa za
 zgodą Karola → `/10x-research removal-vote` → `/10x-plan` → `/10x-plan-review`. „Czy widać, kto chce usunąć”
 rozstrzyga twarda zasada anonimowości (niżej): nie widać, najwyżej liczbę głosów.
