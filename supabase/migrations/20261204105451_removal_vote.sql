@@ -229,8 +229,6 @@ begin
 
   -- removal-vote: the player's own "Za" in the room's vote. No foreign key reaches it (private.removal_backers), so
   -- without this the vote would go on counting a "Za" of nobody in the room.
-  delete from private.removal_backers b
-  where b.room_id = p_room_id and b.player_id = p_player_id;
 
   -- (c) The player, and by the foreign keys their token's hash (player_secrets), their results (round_results) and,
   -- removal-vote, the vote over them with its "Za" and their pause.
@@ -592,15 +590,6 @@ begin
   delete from private.removal_pauses x
   where x.room_id = p_room_id and x.free_from <= p_number;
 
-  delete from private.removal_votes v
-  where v.room_id = p_room_id and v.opened_round + 2 <= p_number
-  returning v.player_id into v_lapsed;
-
-  if v_lapsed is not null then
-    insert into private.removal_pauses (room_id, player_id, free_from)
-    values (p_room_id, v_lapsed, p_number + 2)
-    on conflict (room_id, player_id) do update set free_from = excluded.free_from;
-  end if;
 
   return true;
 end;
