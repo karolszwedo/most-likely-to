@@ -78,6 +78,13 @@ i roadmapa → `/10x-research` → `/10x-plan` → `/10x-plan-review`.
    Doprecyzowanie sesji, Karol może je poprawić: gdy ostatni głos „Za” zostanie cofnięty, głosowanie się kończy (nikt go
    już nie chce). Odrzucone: głos ostateczny jak w rundzie (prostszy ekran, ale pomyłki nie da się naprawić).
 
+8. (04.12.2026, Open Question 9.2 z PRD) **W pokoju trwa najwyżej jedno głosowanie naraz** (rekomendacja, Karol:
+   „Jedno”). Dopóki trwa głosowanie nad X, nikt nie otwiera drugiego; na ekranach jeden pasek „trwa głosowanie nad X”.
+   Technicznie: jeden wiersz na pokój i żadnej reakcji łańcuchowej po usunięciu. Przyjęte minusy: przy dwóch
+   rozrabiakach nad drugim trzeba poczekać, a złośliwy gracz może głosowaniem nad niewinnym zająć pokój na dwa pytania
+   (decyzja 4); prowadzący dalej usuwa od ręki (FR-004). Odrzucone: kilka naraz, po jednym na gracza (kilka pasków i
+   ponowne sprawdzanie pozostałych głosowań po każdym usunięciu: usunięty głosujący, niższy próg).
+
 Wszystkie decyzje produktowe z punktu U zebrane (02.12.2026). Dalej: PRD (§Non-Goals, FR-004, nowe FR) i roadmapa za
 zgodą Karola → `/10x-research removal-vote` → `/10x-plan` → `/10x-plan-review`. „Czy widać, kto chce usunąć”
 rozstrzyga twarda zasada anonimowości (niżej): nie widać, najwyżej liczbę głosów.
