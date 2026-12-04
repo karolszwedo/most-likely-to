@@ -1,7 +1,7 @@
 ---
 change_id: removal-vote
 title: Głosowanie pokoju nad usunięciem gracza
-status: preparing
+status: planned
 created: 2026-12-02
 updated: 2026-12-04
 archived_at: null
@@ -115,6 +115,28 @@ i roadmapa → `/10x-research` → `/10x-plan` → `/10x-plan-review`.
 
 Open Question 9 z PRD rozstrzygnięte w całości (04.12.2026, decyzje 7–11). Wygląd (gdzie gracz otwiera głosowanie,
 pasek „trwa głosowanie nad X” z „Za” i „Cofnij”, co widzi usuwany) Karol wybiera na zrzutach w planie.
+
+12. (04.12.2026, wywiad planu, K2) **Workers Logs: wyłączony zapis wejść (`observability.logs.invocation_logs: false`
+    w `wrangler.jsonc`)** (rekomendacja, Karol ją wybrał). Cloudflare trzyma przez 7 dni każde wejście na stronę gry z
+    adresem IP i modelem telefonu. Baza nie zapisuje czasu wejścia, ale numeruje graczy w kolejności wejścia
+    (`players.seat`), a log ma pierwsze wejście każdego telefonu na stronę pokoju, więc da się dopasować IP do nicku.
+    Z linii trasy głosowania twórca gry odczytałby po grze „Ania głosowała za usunięciem Bartka” (research zakładał
+    błędnie, że do tego trzeba wiedzy spoza gry). Zostają linie, które gra pisze sama (`logEvent`, bez IP i bez celu),
+    błędy (Astro pisze je przez `console.error`) i podgląd na żywo `wrangler tail`; znika rekord każdego wejścia (np.
+    zwykłe 404 i czasy odpowiedzi). Po wdrożeniu Karol sprawdza w panelu jedną linię gry: gdyby Cloudflare doklejał do
+    niej IP, wyłączamy przechowywanie logów w ogóle (przyjęte w tej samej decyzji). Odrzucone: przyjąć jako granicę
+    (twórca gry przez tydzień po grze odtwarza, kto chciał usunąć kogo, wbrew NFR) i od razu wyłączyć wszystkie logi
+    (błąd z wieczoru z ekipą nie zostawia śladu do obejrzenia).
+
+13. (04.12.2026, wywiad planu) **Pokój widzi, jak skończyło się głosowanie: krótka informacja w obu przypadkach**
+    (rekomendacja, Karol ją wybrał). Gdy pasek głosowania znika, otwarte ekrany mówią jednym zdaniem „Bartka nie ma już
+    w pokoju” albo „Głosowanie nad Bartkiem się skończyło, Bartek zostaje”; Bartek przy „zostaje” widzi to samo (słowa i
+    wygląd na galerii). Informację składa sama karta z poprzedniego i nowego stanu pokoju, jak dziś informację o zmianie
+    roli, bez śladu w bazie; stoi do następnego ruchu prowadzącego, który zmienia widok. Przyjęty minus: po
+    przeładowaniu i u spóźnionego jej nie ma. Odrzucone: tylko przy usunięciu (przy przepadnięciu pasek znika bez słowa)
+    i nic (na odsłonie nie ma listy „Gracze”, więc nikt nie wie, co się stało).
+
+Decyzje planu zebrane (04.12.2026): pełny plan w `plan.md`, skrót w `plan-brief.md`.
 
 Wszystkie decyzje produktowe z punktu U zebrane (02.12.2026). Dalej: PRD (§Non-Goals, FR-004, nowe FR) i roadmapa za
 zgodą Karola → `/10x-research removal-vote` → `/10x-plan` → `/10x-plan-review`. „Czy widać, kto chce usunąć”
