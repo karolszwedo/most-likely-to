@@ -19,9 +19,9 @@ tags:
     logs,
   ]
 status: complete
-last_updated: 2026-12-02
+last_updated: 2026-12-04
 last_updated_by: Claude (Opus 5.5)
-last_updated_note: "K1 przyjęte przez Karola (decyzja 6 w change.md): log bramki przy głosie hosta w granicy, dopisek w AGENTS.md w planie"
+last_updated_note: "Uzupełnienie 04.12 przed planem: Workers Logs a IP (K2 do wywiadu), budżety testów, mapa ekranów, wnioski techniczne"
 ---
 
 # Research: S-31 głosowanie pokoju nad usunięciem gracza
@@ -369,3 +369,61 @@ Workers Logs albo jedno wywołanie w panelu Cloudflare.
 **Do planu (technika, bez decyzji Karola):** brzmienie wyjątku w twardej zasadzie `AGENTS.md:7`; nowy wiersz słownika i
 nazwy w kodzie; „czy ja już zagłosowałem” z serwera tylko dla siebie albo z karty; ponowne sprawdzanie progu w
 `remove_player`; głosowanie w poczekalni w sprzątaniu po 12 h; kolejność `db push` przed scaleniem.
+
+## Uzupełnienie 2026-12-04 (przed planem)
+
+Decyzje Karola 7–11 (`change.md`) rozstrzygnęły całe Open Question 9. Przed wywiadem planu sesja sprawdziła trzy luki
+(trzech podagentów, kod bez zmian od `fc91bed`).
+
+**Workers Logs a adres IP (luka wyżej): prawdopodobnie zapisują.** Dokumentacja Cloudflare nie wymienia pól, ale log
+wywołania trzyma żądanie z nagłówkami („request metadata, and headers are automatically captured”,
+https://developers.cloudflare.com/changelog/2025-04-07-increase-trace-events-limit), a maskuje tylko `cookie`,
+`set-cookie` i nazwy z „auth”, „key”, „secret”, „token”, „jwt”
+(https://developers.cloudflare.com/workers/runtime-apis/handlers/tail/), więc `cf-connecting-ip` zostaje jawny.
+Przechowywanie od 2026-12-01: 7 dni, nie 3 (https://developers.cloudflare.com/observability/pricing/). `wrangler.jsonc`
+ma tylko `"observability": { "enabled": true }` (logi wywołań włączone, każde żądanie). Potwierdzenie: jeden zapisany
+log w panelu Cloudflare (`$workers.event.request.headers.cf-connecting-ip`). Cel głosu idzie w treści POST, więc w logu
+jest „ten adres IP zagłosował za usunięciem w pokoju R o T”, bez celu i bez nicku; to samo dziś dotyczy głosu w rundzie.
+Tańsze wyłączenie: `"logs": { "invocation_logs": false }` (zostają linie `logEvent` i metryki panelu; znika
+przeszukiwalna linia na każde żądanie, a czy zostają niezłapane wyjątki, dokumentacja nie mówi).
+**K2 do wywiadu planu (Karol, pojedynczo):** A. przyjąć jako granicę jak K1 i dopisać do wyjątku w `AGENTS.md` (koszt
+zero; rekomendacja sesji: twórcą gry jest Karol, log nie ma celu ani nicku, a powiązanie IP z osobą wymaga wiedzy
+spoza gry); B. wyłączyć logi wywołań (gorzej szukać błędu 500, potrzebny własny `logEvent` przy każdym błędzie).
+
+**Budżety testów (stan 04.12):** e2e otwiera 42 gry na przebieg (33 `chromium` + 9 `phone`; liczone wywołania `openRoom`
+w `tests/e2e/support/room.ts:32` i `createGame` w `english.spec.ts`), limit 60 na godzinę w `create_room`
+(`security_hardening.sql:116-118`; komentarze `:22`, `:111` mówią nieaktualnie „37”). Testy bazy: 27 rejestracji
+(`newHost`, `tests/db/support/clients.ts:33`) na limit 30 na 5 minut (`supabase/config.toml:194`): nowy plik testów bazy
+z jednym hostem daje 28. Ostatnie definicje funkcji jak w „Code References” (bez zmian); `close_stale_games` jest w
+schemacie `private`, cron `20261014101925_close_stale_games.sql:42`. Nowe migracje od researchu tylko
+`20261120174140_game_history_details.sql` i `20261123125426_question_base_snapshot.sql` (żadna nie dotyka tych funkcji).
+
+**Klucze i pgTAP:** nowy klucz `room_lobby` wchodzi do posortowanego `LOBBY_KEYS` (`tests/db/support/rounds.ts:288-302`) z
+uzasadnieniem w komentarzu (`:275-287`), do `LobbyState` i `parseRoomState` (`src/lib/rooms/shared.ts:157-173`,
+`:460-504`; `parseLobbyState` `:514-540` wymaga obecności kluczy z listy `:518-527`) i do komentarza `:506-513`.
+pgTAP (`plan(512)` w `round_creator_view.test.sql:92`): nowa tabela w `private` trafia sama do trzech ogólnych asercji
+(granty, publikacja, kolumny czasu, `:1296-1304`, pomocniki `:479-540`); `relpersistence` i `table_privs_are` to
+osobne asercje na tabelę (wzór `question_proposals` `:1865`, `:1870`), każda podnosi `plan`.
+
+**Ekrany (gdzie głosowanie):** `RoomScreen.tsx:503-582` wybiera widok (zamknięta, poczekalnia, pominięte, głosowanie,
+odsłona); przystanek po ostatnim pytaniu to odsłona albo pominięte z `questionsLeft === false`. Lista „Gracze”: w
+poczekalni u wszystkich, w głosowaniu dopiero po własnym głosie albo u spóźnionego bez głosu (`RoundVoting.tsx:396-422`),
+na odsłonie, pominiętym i końcu gry brak. Pasek nad widokiem (`RoomScreen.tsx:600-657`, bez stanu `closed`) stoi na
+każdym ekranie, więc tam pasuje „trwa głosowanie nad X”; na telefonie dół zajmują emotki (`EmoteBar`, 72 px) i pigułka
+czatu, więc pasek u góry. Nagłówek (`HeaderActions`) to osobna wyspa bez stanu pokoju. W `src/components/ui` nie ma
+dialogu, popovera ani arkusza; ręczne wzory: menu `LanguageSwitch.tsx:94-150`, rozwijana lista
+`QuestionProposals.tsx:241-280`, popover `PlayerColorPicker.tsx:149-175`. Podglądy: `/dev/room-window?state=<klucz>&lang=en`
+(`Sample` `:326-356`, mapowanie `:1348-1363`), `/dev/room-states?lang=en#<id>`; pole stanu wkłada się do `initial`.
+
+**Wnioski techniczne sesji (do planu, bez decyzji Karola):**
+
+- „Czy ja już zagłosowałem za” z serwera tylko dla samego głosującego (pole w `room_lobby`, wzór `own_proposals`), nie z
+  karty: „Cofnij” (decyzja 7) musi działać po odświeżeniu i po powrocie z innego urządzenia, a baza i tak zna głosującego
+  przez czas głosowania. Dopisek do wyjątku w `AGENTS.md`.
+- Tabele: głosowanie (jedno na pokój, decyzja 8: cel i numer rundy otwarcia), głosujący za (bez FK do `players`, kasowani
+  kaskadą z głosowaniem), przerwa dla celu (decyzja 11: cel i numer pytania, od którego znów wolno; bez głosujących).
+  Próg w `room_lobby` liczony przy odczycie: potrzeba `floor((gracze − 1) / 2) + 1`.
+- Koniec głosowania widziany przez pokój („usunięty” albo „przepadło”) może wywnioskować sama otwarta karta (pasek nad X
+  znika, a X zniknął z listy albo nie), bez śladu w bazie; czy w ogóle go pokazywać, to pytanie do wywiadu.
+- Fazy jak S-09: baza z dokumentami → serwer gry → ekrany (najpierw galeria wariantów: gdzie się otwiera głosowanie,
+  pasek, widok usuwanego, potwierdzenie otwarcia) → wdrożenie (`db push` przed scaleniem).
