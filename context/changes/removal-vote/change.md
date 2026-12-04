@@ -85,6 +85,14 @@ i roadmapa → `/10x-research` → `/10x-plan` → `/10x-plan-review`.
    (decyzja 4); prowadzący dalej usuwa od ręki (FR-004). Odrzucone: kilka naraz, po jednym na gracza (kilka pasków i
    ponowne sprawdzanie pozostałych głosowań po każdym usunięciu: usunięty głosujący, niższy próg).
 
+9. (04.12.2026, Open Question 9.3 z PRD) **Ekrany pokazują liczbę głosów „Za” i ile trzeba, np. „Za: 2 z 3
+   potrzebnych”, wszystkim w pokoju, także usuwanemu** (rekomendacja, Karol: „tak”). Nikt nie widzi, kto głosował.
+   Pokój wie, czy głosowanie ma szansę, a usuwany po przeprosinach widzi, czy ktoś cofa „Za” (decyzja 7); usuwany widzi
+   to samo co reszta (decyzja 3). Technicznie: nowe pole w `room_lobby`; „ile trzeba” liczy się na nowo, gdy zmienia
+   się lista graczy. Przyjęte minusy: liczba może zachęcać do dołożenia głosu, a w średnim pokoju łatwiej zgadywać
+   (przy 5 graczach i „2 z 3” ten, kto nie głosował, wie, że zagłosowało dwóch z trzech pozostałych; nazwisk nie zna).
+   Odrzucone: bez liczby (usunięcie spada nagle, nikt nie wie, czy głosowanie ma szansę).
+
 Wszystkie decyzje produktowe z punktu U zebrane (02.12.2026). Dalej: PRD (§Non-Goals, FR-004, nowe FR) i roadmapa za
 zgodą Karola → `/10x-research removal-vote` → `/10x-plan` → `/10x-plan-review`. „Czy widać, kto chce usunąć”
 rozstrzyga twarda zasada anonimowości (niżej): nie widać, najwyżej liczbę głosów.
