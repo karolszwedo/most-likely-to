@@ -40,6 +40,9 @@ usunięciem”; decyzje Karola 1–13 w `change.md`; research `research.md`, z u
   - limit treści to 4 KB (`:128`), nick czyta `bodyNick` (`:181-187`);
   - token gracza bierze z ciasteczka `mlt_player_<roomId>`;
   - klient bazy zawsze niesie sesję z ciasteczek (`src/lib/supabase.ts:8-30`); żadna trasa nie woła bazy bez sesji;
+  - jeszcze przed trasą middleware (`src/middleware.ts:24-25`) woła `readUser` → `auth.getUser()`
+    (`src/lib/auth-user.ts:14`), czyli `GET /auth/v1/user` z sesją zalogowanego; log bramki Supabase trzyma ścieżkę i
+    podmiot JWT przez około dzień (research, „Logi bramki”), więc samo wołanie bazy bez sesji w trasie nie ukrywa konta;
   - po sukcesie dzwoni do ekranów (`ringLobby`);
   - zapisuje jedną linię logu `{op, outcome, roomId[, status]}` (`json-route.ts:239-247`).
 - `wrangler.jsonc:12-14`: `"observability": { "enabled": true }`. Cloudflare zapisuje każde wejście razem z nagłówkami
@@ -136,8 +139,9 @@ albo zniknięcie ostatniego głosującego rozstrzyga się w tej samej transakcji
 Stan pokoju dostaje jeden nowy klucz `removal`. Klucz mówi, nad kim trwa głosowanie, podaje liczbę „Za”, próg, flagę
 „ja dałem Za” (tylko dla tego ekranu) i listę graczy na przerwie.
 
-Worker dostaje dwie trasy na wzór `remove.ts`. Gość z kontem woła z nich bazę bez swojej sesji, a w Cloudflare
-wyłączamy zapis wejść. Ekrany powstają po galerii wariantów do wyboru Karola, jak w S-09. Kolejność wdrożenia:
+Worker dostaje dwie trasy na wzór `remove.ts`. Gość z kontem przechodzi przez nie bez swojej sesji: middleware jej nie
+czyta, a trasa woła bazę i dzwonek bez niej. W Cloudflare wyłączamy zapis wejść. Ekrany powstają po galerii wariantów
+do wyboru Karola, jak w S-09. Kolejność wdrożenia:
 najpierw baza, potem kod.
 
 ## Critical Implementation Details
@@ -171,12 +175,18 @@ najpierw baza, potem kod.
   o numerze N kasuje głosowanie z `opened_round + 2 <= N`. Celowi daje przerwę `free_from = N + 2` i kasuje przerwy
   z `free_from <= N`. Robi to tylko wtedy, gdy runda naprawdę się otworzyła. Gdy funkcja zwraca `false`, bo zabrakło
   pytań, nic się nie zmienia.
+  - Przyjęty brzeg (przegląd planu, F6): w grze, której skończyły się pytania, nie ma pytania N + 2. `next_round`
+    odpowiada wtedy `no_questions`, a pominięcie ostatniego pytania nic nie otwiera (`co_host_role.sql:256-258`,
+    `:272-273`). Głosowanie i wiersze „Za” trwają więc do „Zakończ grę”, do „Jeszcze 5 pytań” (wtedy przepada przy
+    właściwym numerze) albo do godzinnego sprzątania gier starszych niż 12 h. To dłużej niż dwa pytania z decyzji 4,
+    ale twarda zasada dalej obowiązuje: wiersze znikają przy końcu gry i przy sprzątaniu. Bez kodu.
 - **Kolejność wdrożenia: `db push` przed scaleniem kodu.** Stary Worker pomija nowy klucz `removal` i nie zna nowych
   funkcji. Nowy parser odrzuca stan bez `removal`.
 - **Informacja o końcu stoi w nowym widoku.** Przepadnięcie przychodzi razem z ruchem prowadzącego, który zmienia
   widok, dlatego informacja należy do widoku, w którym karta zauważyła koniec (wzór `roleNotice`), i stoi do
   następnego takiego ruchu. Gdy jedno odświeżenie przynosi koniec głosowania nad X i otwarcie nad Y, karta pokazuje
-  oba: informację o X i pasek Y.
+  oba: informację o X i pasek Y. Drugi koniec w tym samym widoku (np. na jednej odsłonie najpierw „B zostaje”, potem
+  „C nie ma już w pokoju”) zastępuje wcześniejszą informację: na ekranie stoi zawsze jedna, najnowsza (F5).
 
 ## Faza 1: Baza z dokumentami
 
@@ -254,7 +264,8 @@ authenticated`, potem `grant execute … to anon, authenticated`. To publiczny p
   - `paused` zawiera tylko przerwy z `free_from > current_round_number`, uporządkowane po `seat`.
   - Pozostałe klucze bez zmian, granty powtórzone jak w poprzednich migracjach.
 - Nagłówek migracji opisuje, kogo wolno usunąć i kto głosuje (decyzje 1–2), cykl życia głosowania (4, 7, 8, 11),
-  granicę anonimowości (6, research Summary 1) i kolejność wdrożenia (najpierw baza, potem kod).
+  granicę anonimowości (6, research Summary 1), kolejność wdrożenia (najpierw baza, potem kod) i przyjęty brzeg gry bez
+  pytań (głosowanie trwa do końca gry albo sprzątania, F6).
 
 #### 2. Testy bazy
 
@@ -286,6 +297,9 @@ authenticated`, potem `grant execute … to anon, authenticated`. To publiczny p
   - Prowadzący usuwa (`remove_player`):
     - gracza, który nie głosował, i próg spada do zebranych głosów: cel znika w tym samym ruchu;
     - ostatniego głosującego „Za”: głosowanie się kończy, cel dostaje przerwę;
+    - głosującego „Za”, który nie był ostatni: 5 graczy, „Za” od A i hosta (`votes_for` 2, `needed` 3); host usuwa A,
+      więc zostaje 4 graczy z progiem 2, a `votes_for` spada do 1 i cel zostaje (bez jawnego skasowania wiersz A
+      liczyłby się dalej i cel wyleciałby przy jednym prawdziwym głosie);
     - sam cel: głosowanie znika bez przerwy.
   - Runda w toku: usunięcie głosowaniem gracza, który nie zagłosował w rundzie, odsłania rundę, gdy reszta już
     zagłosowała (krok (a)).
@@ -320,6 +334,10 @@ funkcji.
 - Pozostałe wiersze: po usunięciu głosowaniem, przepadnięciu, ostatnim cofnięciu, `end_game`, „Nowej grze” i obu
   gałęziach `close_stale_games` (wzór `:2245-2370`, `:2491-2575`) tabele `removal_votes` i `removal_backers` pokoju są
   puste. `removal_pauses` ma wiersz tylko po przepadnięciu i ostatnim cofnięciu.
+- Usunięcie głosującego przez prowadzącego (`remove_player`), gdy głosowanie trwa dalej: `removal_backers` nie ma
+  żadnego wiersza z `player_id` usuniętego, a wiersze pozostałych głosujących zostają. To jedyna droga, na której
+  jawne skasowanie w `remove_from_room` coś zmienia (usuwany głosowaniem cel nie ma wiersza „Za”, a głosy znikają
+  kaskadą z `removal_votes`).
 - `plan(N)` podniesiony o liczbę nowych asercji (dziś 512, `:92`).
 
 #### 4. Dokumenty z nazwami
@@ -380,7 +398,9 @@ uszkodzenia, bo każde zapala inne testy:
 Przewidywania zapisz przed pushem, a opis commita wymienia z nazwy każdy test, który ma zaświecić:
 
 - (a): oba przypadki przepadnięcia w `removal-vote.test.ts` i pgTAP „pozostałe wiersze po przepadnięciu”;
-- (b): próg po usunięciu głosującego i pgTAP „pozostałe wiersze po usunięciu”.
+- (b): w `removal-vote.test.ts` oba przypadki usunięcia głosującego przez prowadzącego (ostatni i nie ostatni) oraz
+  pgTAP „usunięcie głosującego przez prowadzącego”. pgTAP „pozostałe wiersze po usunięciu głosowaniem” zostaje
+  zielony, bo cel nie ma wiersza „Za”.
 
 Tymczasowej migracji nigdy nie wgrywamy. Na końcu `git diff main...HEAD -- supabase/migrations` pokazuje tylko
 migrację zmiany. Po fazie pauza na akceptację Karola.
@@ -413,15 +433,24 @@ gościa z kontem. Wyłącza też zapis wejść w Cloudflare oraz dokłada testy 
 
 #### 2. Klient bazy bez sesji
 
-**File**: `src/lib/supabase.ts`
+**File**: `src/lib/supabase.ts`, `src/middleware.ts`, test jednostkowy middleware (nowy, np.
+`tests/unit/middleware-session.test.ts`)
 
 **Intent**: Gość zalogowany na swoje konto nie zostawia go w logu bramki Supabase przy głosie nad usunięciem.
-Baza i tak rozpoznaje go po tokenie (research, Summary 2).
+Baza i tak rozpoznaje go po tokenie (research, Summary 2). Żadne wywołanie Supabase w tym żądaniu nie niesie jego sesji:
+ani trasa, ani middleware (przegląd planu, F1).
 
-**Contract**: nowa funkcja obok `createClient`, z tą samą strażą klucza `sb_publishable_` (`:9`). Klient nie czyta
-ciasteczek i nie zapisuje sesji (`getAll: () => []` i pusty `setAll`, albo `persistSession: false`). Używają jej tylko
-nowe trasy, gdy ciasteczko gracza pasuje do `PLAYER_TOKEN_PATTERN`. W każdym innym przypadku trasa bierze `createClient`,
-bo host głosuje sesją (decyzja 6).
+**Contract**:
+
+- Nowa funkcja obok `createClient`, z tą samą strażą klucza `sb_publishable_` (`:9`). Klient nie czyta ciasteczek i nie
+  zapisuje sesji (`getAll: () => []` i pusty `setAll`, albo `persistSession: false`). Używają jej tylko nowe trasy, gdy
+  ciasteczko gracza pasuje do `PLAYER_TOKEN_PATTERN`, do wywołania bazy i do `ringLobby`. W każdym innym przypadku trasa
+  bierze `createClient`, bo host głosuje sesją (decyzja 6).
+- `src/middleware.ts`: dla POST na `/api/rooms/<id>/removal-vote` i `/api/rooms/<id>/removal-withdraw`, gdy ciasteczko
+  `mlt_player_<id>` tego pokoju pasuje do `PLAYER_TOKEN_PATTERN`, middleware nie woła `readUser` i ustawia
+  `locals.user = null`. Bez takiego ciasteczka czyta użytkownika jak dziś (host). Komentarz wskazuje F1 i decyzję 6.
+- Test middleware: z ważnym ciasteczkiem gracza `auth.getUser` nie jest wołane ani razu; bez ciasteczka, przy innej
+  trasie i przy GET jest wołane raz.
 
 #### 3. Trasy ruchów
 
@@ -453,8 +482,9 @@ bo host głosuje sesją (decyzja 6).
 
 **Contract**:
 
-- `LobbyState.removal` to `{ vote: { nick: string; votesFor: number; needed: number; meFor: boolean } | null;
-paused: { nick: string; freeFrom: number }[] }`.
+- `LobbyState.removal` to `{ vote: { nick: string; votes_for: number; needed: number; me_for: boolean } | null;
+paused: { nick: string; free_from: number }[] }`. Nazwy jak w `room_lobby`, w snake_case, tak jak `me_voted` i
+  `own_proposals` (`shared.ts:36-45`, `:158-172`); smoke (#7) czyta je w tej postaci z `/api/rooms/<id>/lobby`.
 - `parseLobbyState` odrzuca stan bez klucza `removal` (`fail("removal")`), a komentarz `:506-513` dostaje
   `*_removal_vote.sql`. Parser odrzuca też zły kształt: liczbę ujemną albo niecałkowitą, `needed < 1` i nick, którego
   nie ma na liście graczy.
@@ -473,7 +503,8 @@ i EN są robocze. Ostateczne słowa ustala galeria w Fazie 3 (np. `removal_pause
 
 #### 6. Testy jednostkowe
 
-**File**: `tests/unit/room-rpc-gate.test.ts`, `tests/unit/room-state.test.ts`, `tests/unit/room-errors.test.ts`
+**File**: `tests/unit/room-rpc-gate.test.ts`, `tests/unit/room-state.test.ts`, `tests/unit/room-errors.test.ts`, test
+middleware z #2
 
 **Intent**: Trasy wołają właściwe funkcje bazy z właściwymi argumentami, a parser przepuszcza tylko poprawny stan.
 
@@ -513,7 +544,7 @@ Potem dzisiejsze kroki S-09: host usuwa Zosię, a kaskada zabiera jej przerwę. 
 - `npm run build` nie zgłasza ostrzeżenia wranglera o nieznanym polu w `observability`
 
 **Implementation Note**: Serwer deweloperski łączy się z bazą produkcyjną (`.dev.vars`), więc nowych tras nie da się
-przeklikać przed `db push`. Robi to krok 4.3. Po fazie pauza na akceptację Karola.
+przeklikać przed `db push`. Robi to krok 4.2. Po fazie pauza na akceptację Karola.
 
 ---
 
@@ -573,14 +604,17 @@ zamkniętego pokoju.
   - „X nie ma już w pokoju”, gdy X zniknął z listy;
   - „…X zostaje”, gdy X dalej na niej jest.
 
-  Informacja jest kluczowana widokiem, w którym karta zauważyła koniec, i nie pokazuje się po przeładowaniu.
+  Informacja jest kluczowana widokiem, w którym karta zauważyła koniec, i nie pokazuje się po przeładowaniu. Nowszy
+  koniec w tym samym widoku zastępuje starszą informację. Stany porównuje czysta funkcja z #3, a karta tylko trzyma
+  jej wynik.
 
 - Nowe pliki na tokenach trafiają na listę w `scripts/ui-literals.mjs`. Nowa para tekstu na powierzchni dostaje wiersz
   w `scripts/contrast.mjs`.
 
 #### 3. Fokus i czytnik ekranu
 
-**File**: `src/components/room/focus.ts` (jeśli trzeba), `src/lib/rooms/announce.ts`, `tests/unit/announce.test.ts`
+**File**: `src/components/room/focus.ts` (jeśli trzeba), `src/lib/rooms/announce.ts`, `tests/unit/announce.test.ts`,
+`src/lib/rooms/removal-notice.ts` i `tests/unit/removal-notice.test.ts` (nowe)
 
 **Intent**: Własny ruch nie gubi fokusu, a czytnik mówi o otwarciu i końcu głosowania raz, bez powtórek przy
 przełączeniu języka.
@@ -597,6 +631,16 @@ przełączeniu języka.
   - zdania o otwarciu (u celu w drugiej osobie) i o końcu idą przez `useSpoken` (`src/lib/i18n/react.tsx`);
   - zmiany liczby „Za” czytnik nie ogłasza, bo są w treści paska;
   - zdania powstają w `announce.ts` z testami jak `roleAnnouncement` (`:53-57`).
+- Informacja o końcu (F5): `removal-notice.ts` ma czystą funkcję, która z poprzedniego i nowego stanu pokoju (`removal`
+  i lista graczy) zwraca `null`, „X nie ma już w pokoju” albo „X zostaje” (rodzaj i nick, bez tekstu). Testy
+  jednostkowe obejmują:
+  - usunięcie głosowaniem;
+  - cofnięcie ostatniego „Za”;
+  - przepadnięcie razem z ruchem prowadzącego, który zmienia widok;
+  - usunięcie celu przez prowadzącego;
+  - koniec nad X i otwarcie nad Y w jednym odświeżeniu (informacja o X);
+  - drugi koniec w tym samym widoku (zastępuje pierwszy);
+  - brak głosowania przed i po (`null`), także przy zmianie listy bez głosowania.
 - Ruch w pasku dostaje tylko `motion-safe:` z `tw-animate-css` i nie odlicza czasu.
 
 #### 4. Teksty i słownik
@@ -729,21 +773,21 @@ Przeklikuje otwarcie, „Za”, „Cofnij”, przerwę, usunięcie i oba wariant
 #### Automated Verification:
 
 - `npx supabase migration list` pokazuje nową migrację lokalnie i zdalnie
-- Smoke na produkcji zielony
 
 #### Manual Verification:
 
 - Sesja przeklikuje na serwerze dev (baza produkcyjna po `db push`) otwarcie, „Za”, „Cofnij”, przerwę, usunięcie i oba warianty informacji o końcu w trzech kartach
 - Karol scala PR
+- Smoke na produkcji zielony (po scaleniu, jeden przebieg za zgodą Karola)
 - Karol sprawdza w panelu Cloudflare jedną linię logu z przebiegu smoke: bez adresu IP i nagłówków żądania (gdy są, mały PR bez przechowywania logów przed pierwszą grą z ekipą)
 - Karol z ekipą: ktoś otwiera głosowanie, pasek i „Za: n z m” widać u wszystkich, „Cofnij” działa, po usunięciu usunięty widzi „Usunięto cię z pokoju”, reszta informację o końcu, a nowy link z ekranu hosta wklejony na Discorda działa
 
-**Implementation Note**: Kolejność wdrożenia:
+**Implementation Note**: Kolejność wdrożenia jest kolejnością w Progress (przegląd planu, F4):
 
 1. `db push` (4.1 w Progress).
-2. Przeklikanie na serwerze dev (4.3).
-3. Scalenie (4.4).
-4. Smoke na produkcji (4.2).
+2. Przeklikanie na serwerze dev (4.2).
+3. Scalenie (4.3).
+4. Smoke na produkcji (4.4), nigdy przed scaleniem: stary Worker nie zna nowych tras.
 5. Linia logu (4.5).
 6. Gra z ekipą (4.6), w terminie, który poda Karol.
 
@@ -757,13 +801,16 @@ Przeklikuje otwarcie, „Za”, „Cofnij”, przerwę, usunięcie i oba wariant
   (`room-rpc-gate`).
 - Parser stanu pokoju: `removal` jest wymagany, a złe kształty są odrzucane (`room-state`).
 - Każda nowa odmowa ma własny tekst PL i EN (`room-errors`). Zdania czytnika ekranu sprawdza `announce`.
+- Middleware nie pyta Supabase o użytkownika przy dwóch nowych trasach z ważnym ciasteczkiem gracza (F1).
+- Porównanie stanów dla informacji o końcu (`removal-notice`, F5): każdy rodzaj końca i dwa końce w jednym widoku.
 
 ### Integration Tests:
 
 - Testy bazy `removal-vote.test.ts` (CI `db`):
   - progi z decyzji 2, kto może być celem, cofnięcie, przerwa i przepadnięcie w grze i w poczekalni;
   - usunięcie głosowaniem z nowym linkiem i kluczem kanału oraz odsłona rundy przez usunięcie;
-  - spadek progu i ostatni głosujący przy `remove_player`, spóźniony i powrót z innego urządzenia;
+  - spadek progu, ostatni głosujący i głosujący, który nie był ostatni, przy `remove_player`, spóźniony i powrót z
+    innego urządzenia;
   - każda odmowa z argumentami, które przepuszczone coś by zmieniły.
 - pgTAP (CI `db`): tabele nielogowane, bez grantów i bez śladu po każdym końcu głosowania; fakty funkcji.
 - Smoke (CI i produkcja): otwarcie, liczba, `me_for`, cofnięcie, przerwa i odmowy przez prawdziwe trasy.
@@ -774,9 +821,10 @@ Przeklikuje otwarcie, „Za”, „Cofnij”, przerwę, usunięcie i oba wariant
 
 1. Galeria wariantów: wybór Karola (3.4).
 2. Zrzuty gotowych stanów na laptopie i telefonie, PL i EN (3.5).
-3. Przeklikanie na serwerze dev po `db push` (4.3).
-4. Linia logu w panelu Cloudflare (4.5).
-5. Gra z ekipą (4.6).
+3. Przeklikanie na serwerze dev po `db push` (4.2).
+4. Smoke na produkcji po scaleniu (4.4).
+5. Linia logu w panelu Cloudflare (4.5).
+6. Gra z ekipą (4.6).
 
 ## Performance Considerations
 
@@ -845,11 +893,11 @@ zasady w `AGENTS.md`).
 #### Automated
 
 - [ ] 4.1 `npx supabase migration list` pokazuje nową migrację lokalnie i zdalnie
-- [ ] 4.2 Smoke na produkcji zielony
 
 #### Manual
 
-- [ ] 4.3 Sesja przeklikuje na serwerze dev (baza produkcyjna po `db push`) otwarcie, „Za”, „Cofnij”, przerwę, usunięcie i oba warianty informacji o końcu w trzech kartach
-- [ ] 4.4 Karol scala PR
+- [ ] 4.2 Sesja przeklikuje na serwerze dev (baza produkcyjna po `db push`) otwarcie, „Za”, „Cofnij”, przerwę, usunięcie i oba warianty informacji o końcu w trzech kartach
+- [ ] 4.3 Karol scala PR
+- [ ] 4.4 Smoke na produkcji zielony (po scaleniu, jeden przebieg za zgodą Karola)
 - [ ] 4.5 Karol sprawdza w panelu Cloudflare jedną linię logu z przebiegu smoke: bez adresu IP i nagłówków żądania (gdy są, mały PR bez przechowywania logów przed pierwszą grą z ekipą)
 - [ ] 4.6 Karol z ekipą: ktoś otwiera głosowanie, pasek i „Za: n z m” widać u wszystkich, „Cofnij” działa, po usunięciu usunięty widzi „Usunięto cię z pokoju”, reszta informację o końcu, a nowy link z ekranu hosta wklejony na Discorda działa

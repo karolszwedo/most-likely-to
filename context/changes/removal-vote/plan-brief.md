@@ -41,7 +41,7 @@ Bartkiem · Za: 1 z 2”, a Bartek widzi go bez przycisku.
 | Czy pokój widzi koniec                               | Krótka informacja w obu przypadkach, składana przez kartę (13)                               | Na odsłonie nie ma listy „Gracze”, a w bazie nie zostaje ślad                                 | Plan                 |
 | Jak pilnować jednego głosu                           | Nielogowana tabela „Za” na czas głosowania, bez grantów, bez czasu i bez klucza do `players` | Inne drogi nie dają lepszej gwarancji za rozsądny koszt                                       | Research             |
 | „Czy ja dałem Za”                                    | Z serwera, tylko dla samego głosującego (`me_for`)                                           | „Cofnij” działa po odświeżeniu i na innym urządzeniu                                          | Research             |
-| Gość z kontem                                        | Trasa woła bazę bez jego sesji                                                               | Jego konto nie trafia do logu bramki Supabase                                                 | Research             |
+| Gość z kontem                                        | Trasa woła bazę bez jego sesji, a middleware jej nie czyta (przegląd planu, F1)              | Jego konto nie trafia do logu bramki Supabase, także przez `auth.getUser()` w middleware      | Research, przegląd   |
 
 ## Scope
 
@@ -49,7 +49,8 @@ Bartkiem · Za: 1 z 2”, a Bartek widzi go bez przycisku.
 
 - trzy tabele w `private`, ruchy „Za” i „Cofnij”, wspólny pomocnik usunięcia z S-09, przepadanie, przerwa,
   sprzątanie i klucz `removal` w `room_lobby`;
-- dwie trasy Workera, klient bez sesji, odmowy PL i EN, wyłączenie zapisu wejść i kroki smoke;
+- dwie trasy Workera, klient bez sesji (w trasie i w middleware), odmowy PL i EN, wyłączenie zapisu wejść i kroki
+  smoke;
 - galeria wariantów, pasek, otwieranie głosowania także tam, gdzie nie ma listy „Gracze”, informacja o końcu, fokus,
   czytnik ekranu, podglądy i e2e;
 - PRD, wyjątek w twardej zasadzie `AGENTS.md`, słownik i plan testów.
@@ -75,12 +76,12 @@ nowego stanu (wzór `roleNotice`).
 
 ## Phases at a Glance
 
-| Phase                 | What it delivers                                                                                                     | Key risk                                                                      |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| 1. Baza z dokumentami | Tabele, ruchy, pomocnik usunięcia, przepadanie, przerwa, klucz `removal`, testy bazy, pgTAP, PRD, AGENTS.md, słownik | Starsza kopia którejś z pięciu funkcji cofnie po cichu wcześniejszą zmianę    |
-| 2. Serwer gry         | Trasy `removal-vote` i `removal-withdraw`, klient bez sesji, odmowy, parser, wyłączony zapis wejść, smoke            | Nowy parser odrzuca stan bez `removal`, więc `db push` musi iść pierwszy      |
-| 3. Ekrany             | Wybór Karola na galerii, potem pasek, otwieranie, informacja o końcu, podglądy, czytnik ekranu, e2e                  | Wejście tam, gdzie nie ma listy „Gracze”; budżet e2e (43 z 60)                |
-| 4. Wdrożenie          | `db push`, przeklikanie, scalenie, smoke na produkcji, linia logu w panelu, gra z ekipą                              | IP doklejane przez Cloudflare do linii gry, wtedy mały PR bez logów przed grą |
+| Phase                 | What it delivers                                                                                                       | Key risk                                                                      |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| 1. Baza z dokumentami | Tabele, ruchy, pomocnik usunięcia, przepadanie, przerwa, klucz `removal`, testy bazy, pgTAP, PRD, AGENTS.md, słownik   | Starsza kopia którejś z pięciu funkcji cofnie po cichu wcześniejszą zmianę    |
+| 2. Serwer gry         | Trasy `removal-vote` i `removal-withdraw`, klient i middleware bez sesji, odmowy, parser, wyłączony zapis wejść, smoke | Nowy parser odrzuca stan bez `removal`, więc `db push` musi iść pierwszy      |
+| 3. Ekrany             | Wybór Karola na galerii, potem pasek, otwieranie, informacja o końcu, podglądy, czytnik ekranu, e2e                    | Wejście tam, gdzie nie ma listy „Gracze”; budżet e2e (43 z 60)                |
+| 4. Wdrożenie          | `db push`, przeklikanie, scalenie, smoke na produkcji, linia logu w panelu, gra z ekipą                                | IP doklejane przez Cloudflare do linii gry, wtedy mały PR bez logów przed grą |
 
 **Prerequisites:** gałąź `removal-vote` od `f3544a8`; `db push` z dobrej sieci (nie z eduroam); zgoda Karola na każdy
 push, `db push` i smoke na produkcji.
