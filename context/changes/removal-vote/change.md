@@ -101,6 +101,21 @@ i roadmapa → `/10x-research` → `/10x-plan` → `/10x-plan-review`.
     kliknął (research, Summary 4). Odrzucone: osobny tekst („Pokój zagłosował za twoim usunięciem.”), bo wymaga śladu
     po usuniętym w bazie dłuższego niż głosowanie (wzór `moved`).
 
+11. (04.12.2026, Open Question 9.5 z PRD) **Przerwa dla tej samej osoby: po głosowaniu nad X, które skończyło się bez
+    usunięcia, nad X przez dwa kolejne pytania nie da się otworzyć nowego** (wariant A, rekomendacja, Karol: „a”).
+    Głosowanie kończy się bez usunięcia, gdy przepada (decyzja 4) albo gdy ktoś cofa ostatni głos „Za” (decyzja 7).
+    Doprecyzowanie sesji, Karol może je poprawić: przerwa liczy się jak samo głosowanie (decyzja 4): skończone przy pytaniu
+    N, nad X znów można głosować od pytania N+2 (przepadło przy otwarciu pytania 7 → znów od 9; skończone w poczekalni →
+    od pytania 2). Gra pamięta tylko „X chroniony do pytania N”, bez głosujących i bez otwierającego; kasuje to koniec
+    gry. Limitu na otwierającego nie ma, bo wymagałby trzymania „kto otwierał” dłużej niż głosowanie (zasada
+    anonimowości). Przyjęta dziura: złośliwy gracz może otwierać głosowania po kolei nad różnymi osobami i tak zajmować
+    pokój (decyzja 8); zabezpieczeniem jest usunięcie przez prowadzącego (FR-004). Odrzucone: B (raz na grę nad tą samą
+    osobą: gdy X naprawdę zacznie rozrabiać później, pokój nie zagłosuje drugi raz), C (nic poza decyzją 4: dokuczanie
+    może trwać cały wieczór).
+
+Open Question 9 z PRD rozstrzygnięte w całości (04.12.2026, decyzje 7–11). Wygląd (gdzie gracz otwiera głosowanie,
+pasek „trwa głosowanie nad X” z „Za” i „Cofnij”, co widzi usuwany) Karol wybiera na zrzutach w planie.
+
 Wszystkie decyzje produktowe z punktu U zebrane (02.12.2026). Dalej: PRD (§Non-Goals, FR-004, nowe FR) i roadmapa za
 zgodą Karola → `/10x-research removal-vote` → `/10x-plan` → `/10x-plan-review`. „Czy widać, kto chce usunąć”
 rozstrzyga twarda zasada anonimowości (niżej): nie widać, najwyżej liczbę głosów.
