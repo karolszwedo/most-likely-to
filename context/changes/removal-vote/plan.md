@@ -858,14 +858,14 @@ zasady w `AGENTS.md`).
 
 #### Automated
 
-- [x] 1.1 Bramka lokalna przechodzi: `npm run lint`, `npx astro check`, `npm test`, `npm run build`
-- [x] 1.2 `npx prettier --check` dla nowych i zmienionych plików `.md` przechodzi
-- [ ] 1.3 Draft PR do `main` (push za zgodą Karola): CI zielone we wszystkich jobach, w `db` nowe testy `removal-vote.test.ts` i nowe asercje pgTAP przechodzą
-- [ ] 1.4 Próbny alarm: tymczasowy commit zapala tylko przewidziane testy; po `git revert` CI zielone
+- [x] 1.1 Bramka lokalna przechodzi: `npm run lint`, `npx astro check`, `npm test`, `npm run build` — e9ac459
+- [x] 1.2 `npx prettier --check` dla nowych i zmienionych plików `.md` przechodzi — e9ac459
+- [x] 1.3 Draft PR do `main` (push za zgodą Karola): CI zielone we wszystkich jobach, w `db` nowe testy `removal-vote.test.ts` i nowe asercje pgTAP przechodzą — e9ac459
+- [x] 1.4 Próbny alarm: tymczasowy commit zapala tylko przewidziane testy; po `git revert` CI zielone — 89622a4
 
 #### Manual
 
-- [x] 1.5 Karol czyta streszczenie migracji po ludzku (kto głosuje, kiedy pokój usuwa, kiedy głosowanie przepada, przerwa, co dostaje każdy ekran, co leży w bazie i jak długo) i je akceptuje
+- [x] 1.5 Karol czyta streszczenie migracji po ludzku (kto głosuje, kiedy pokój usuwa, kiedy głosowanie przepada, przerwa, co dostaje każdy ekran, co leży w bazie i jak długo) i je akceptuje — e9ac459
 
 ### Phase 2: Serwer gry
 
