@@ -46,7 +46,10 @@ import {
 // sees it); without it the exact key sets of the lobby are red. S-10 added room_lobby's proposals and own_proposals from
 // *_guest_question_proposals.sql, tied to no one's vote either: the proposals waiting with their author's nick, a
 // leader's only, and the player's own counts (tests/db/proposals.test.ts checks who sees what); without them the exact
-// key sets of the lobby are red.
+// key sets of the lobby are red. S-31 added room_lobby's removal from *_removal_vote.sql: the room's vote to remove a
+// player and its pauses, every player's, with the target's nick, a count of "Za" and the threshold, never who gave
+// them, and me_for, the screen's own player's "Za" only (tests/db/removal-vote.test.ts checks who sees what); without
+// it the exact key sets of the lobby are red.
 //
 // The round functions come from supabase/migrations/*_first_live_round.sql, the evening's (skip_round, end_game,
 // cast_vote's p_round, room_lobby's skipped round and after_skip) from *_full_game_evening.sql. Without them the suites
@@ -66,7 +69,9 @@ beforeAll(async () => {
 // S-11 adds the thumbs on a reveal (round_reactions), the question counters (question_stats) and the hosts whose games
 // count nothing (stats_excluded_hosts), from *_question_play_data.sql: schema private too, out of every role's reach.
 // S-10 adds the proposals (question_proposals), the one place where an author meets a text, from
-// *_guest_question_proposals.sql.
+// *_guest_question_proposals.sql. S-31 adds the vote to remove a player (removal_votes), who gave it "Za"
+// (removal_backers, the one pair of a voter and a target, kept only while the vote runs) and the pauses
+// (removal_pauses), from *_removal_vote.sql.
 const ROUND_TABLES = [
   "rounds",
   "round_results",
@@ -76,6 +81,9 @@ const ROUND_TABLES = [
   "question_stats",
   "stats_excluded_hosts",
   "question_proposals",
+  "removal_votes",
+  "removal_backers",
+  "removal_pauses",
 ];
 
 // The round's tables live in schema private, which the API does not expose (supabase/config.toml: public and
@@ -161,12 +169,13 @@ describe("a round in progress shows who voted, never how", () => {
     expect(roundOf(lobby())).toMatchObject({ phase: "voting", voted: ["Host", "Kuba"], me_voted: meVoted });
   });
 
-  // room_lobby keeps the fields of S-01 and adds only round, requests, question_list, game_totals, leader_draw (S-07)
-  // and link_token (S-09, the room's link code, the host's here and null for a guest): no count beside a nick, and
-  // nothing per player but the roles everyone sees (host, and cohost since S-07) and the player's colour everyone sees
-  // by the nick (color since S-18, from *_player_color_choice.sql), tied to no vote.
+  // room_lobby keeps the fields of S-01 and adds only round, requests, question_list, game_totals, leader_draw (S-07),
+  // link_token (S-09, the room's link code, the host's here and null for a guest) and removal (S-31, the vote to remove
+  // a player, a count with no voter): no count beside a nick, and nothing per player but the roles everyone sees (host,
+  // and cohost since S-07) and the player's colour everyone sees by the nick (color since S-18, from
+  // *_player_color_choice.sql), tied to no vote.
   it.each(viewers)(
-    "$viewer's lobby has only its old keys plus round, requests, question_list, game_totals, leader_draw and link_token, and players only nick, host, cohost and color",
+    "$viewer's lobby has only its old keys plus round, requests, question_list, game_totals, leader_draw, link_token and removal, and players only nick, host, cohost and color",
     ({ lobby }) => {
       const data = lobby().data;
       const players: unknown = isRecord(data) ? data.players : null;

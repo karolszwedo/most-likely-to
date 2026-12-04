@@ -73,7 +73,7 @@ Ekipa znajomych umawia się na Discordzie na „Kto z nas najprawdopodobniej…�
 | S-28 | question-clarity             | Gracz rozumie każde pytanie bez domyślania się, o co chodzi; pytania bazy przejrzane i poprawione                   | F-02, S-17       | FR-015, FR-007                                            | in-progress |
 | S-29 | chat-composer                | Gracz od razu widzi, czy pisze na czat, czy szuka gifa; emoji wstawia do wiadomości z panelu obok „GIF”             | S-24, S-25       | FR-028                                                    | in-progress |
 | S-30 | reaction-visibility          | Gracz od razu zauważa kciuki na odsłonie, pod pytaniem, i jednym dotknięciem ocenia pytanie                         | S-11, S-25       | FR-016                                                    | in-progress |
-| S-31 | removal-vote                 | Pokój głosowaniem usuwa gracza (nigdy hosta), gdy za jest ponad połowa pozostałych; nikt nie widzi, kto głosował    | S-09             | FR-032, FR-004, NFR (anonimowe głosowanie nad usunięciem) | planning    |
+| S-31 | removal-vote                 | Pokój głosowaniem usuwa gracza (nigdy hosta), gdy za jest ponad połowa pozostałych; nikt nie widzi, kto głosował    | S-09             | FR-032, FR-004, NFR (anonimowe głosowanie nad usunięciem) | in-progress |
 
 ## Streams
 
@@ -533,7 +533,7 @@ Stan kodu na 2026-09-26 (automatyczny przegląd, potwierdzony przez właściciel
   - Jak gra pilnuje, żeby nikt nie zagłosował dwa razy, i czy da się przy tym nie trzymać w bazie pary „kto chce usunąć kogo”, choćby na czas głosowania? Razem z planem zmienia się twarda zasada anonimowości w `AGENTS.md`. — Owner: research (`/10x-research removal-vote`); Karol, gdyby trzeba było przyjąć więcej niż granicę z PRD (NFR). Block: no.
   - Szczegóły z Open Question 9 w PRD: cofanie głosu, kilka głosowań naraz, liczba głosów na ekranie, ekran usuniętego, dokuczanie ponawianiem głosowania. — Owner: Karol, pojedynczo w researchu i planie; wygląd na zrzutach. Block: no.
 - **Risk:** Pełny cykl (baza, serwer gry, zasada anonimowości): pierwsze głosowanie w grze poza rundą i pierwsze usunięcie gracza bez ruchu prowadzącego, więc musi iść tą samą drogą co S-09 (nowy link, nowy klucz kanału, głosy w trwającej rundzie), a „ponad połowa” zmienia się, gdy ktoś wchodzi albo wylatuje w trakcie głosowania.
-- **Status:** planning
+- **Status:** in-progress
 
 ## Backlog Handoff
 
