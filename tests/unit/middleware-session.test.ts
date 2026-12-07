@@ -8,7 +8,10 @@ import { onRequest } from "@/middleware";
 // leaves it in no gateway log next to the move. The oracle, written out by hand from the plan: with a cookie of the room
 // in the token's form, a POST to /api/rooms/<id>/removal-vote or /removal-withdraw asks Auth nothing (auth.getUser never
 // called, no session client made at all, as a client only made may refresh an expired session) and gets no user; the
-// host (no such cookie), every other route and a GET are read as before, once.
+// host (no such cookie), every other route and a GET are read as before, once. Implementation review, F1: a GET of the
+// room's state with such a cookie asks Auth nothing too, as the screen fetches it at once after its own "Za", before the
+// bell wakes the others; a POST to it, or a GET with no cookie of that room, is read as before. Implementation review,
+// F4: the paths with a slash at the end, which Astro hands to the same routes, are the same requests.
 
 // The middleware's own module from astro, and the Supabase clients, which read astro:env: neither loads in the tests.
 vi.mock("astro:middleware", () => ({
@@ -52,7 +55,7 @@ beforeEach(() => {
   createClient.mockReturnValue({ auth: { getUser } });
 });
 
-describe("the middleware and a guest's move in a vote to remove a player", () => {
+describe("the middleware and a guest's move in a vote to remove a player, and a guest's fetch of the room's state", () => {
   it.each([
     { why: "Za", path: `/api/rooms/${ROOM_ID}/removal-vote`, cookies: { [PLAYER_COOKIE]: TOKEN } },
     { why: "Cofnij", path: `/api/rooms/${ROOM_ID}/removal-withdraw`, cookies: { [PLAYER_COOKIE]: TOKEN } },
@@ -66,8 +69,31 @@ describe("the middleware and a guest's move in a vote to remove a player", () =>
       path: `/api/rooms/${ROOM_ID}/removal-withdraw`,
       cookies: { [PLAYER_COOKIE]: TOKEN, [SESSION_COOKIE]: "base64-session" },
     },
-  ])("asks Auth nothing for a guest's $why", async ({ path, cookies }) => {
-    const { context, locals } = request("POST", path, cookies);
+    {
+      why: "Za at the path with a slash at the end",
+      path: `/api/rooms/${ROOM_ID}/removal-vote/`,
+      cookies: { [PLAYER_COOKIE]: TOKEN, [SESSION_COOKIE]: "base64-session" },
+    },
+    {
+      why: "fetch of the room's state at the path with a slash at the end",
+      method: "GET",
+      path: `/api/rooms/${ROOM_ID}/lobby/`,
+      cookies: { [PLAYER_COOKIE]: TOKEN, [SESSION_COOKIE]: "base64-session" },
+    },
+    {
+      why: "fetch of the room's state",
+      method: "GET",
+      path: `/api/rooms/${ROOM_ID}/lobby`,
+      cookies: { [PLAYER_COOKIE]: TOKEN },
+    },
+    {
+      why: "fetch of the room's state, signed in to an account",
+      method: "GET",
+      path: `/api/rooms/${ROOM_ID}/lobby`,
+      cookies: { [PLAYER_COOKIE]: TOKEN, [SESSION_COOKIE]: "base64-session" },
+    },
+  ])("asks Auth nothing for a guest's $why", async ({ method = "POST", path, cookies }) => {
+    const { context, locals } = request(method, path, cookies);
 
     const answer = await onRequest(context, next);
 
@@ -103,6 +129,12 @@ describe("the middleware and a guest's move in a vote to remove a player", () =>
       cookies: { mlt_player_room: TOKEN },
     },
     {
+      why: "Za at a longer path",
+      method: "POST",
+      path: `/api/rooms/${ROOM_ID}/removal-vote/x`,
+      cookies: { [PLAYER_COOKIE]: TOKEN },
+    },
+    {
       why: "a leader's Usun on another route",
       method: "POST",
       path: `/api/rooms/${ROOM_ID}/remove`,
@@ -116,9 +148,32 @@ describe("the middleware and a guest's move in a vote to remove a player", () =>
       cookies: { [PLAYER_COOKIE]: TOKEN },
     },
     {
-      why: "the room's state",
+      why: "the host's fetch of the room's state, with no cookie of the room",
       method: "GET",
       path: `/api/rooms/${ROOM_ID}/lobby`,
+    },
+    {
+      why: "the room's state with a cookie of another room",
+      method: "GET",
+      path: `/api/rooms/${OTHER_ROOM_ID}/lobby`,
+      cookies: { [PLAYER_COOKIE]: TOKEN },
+    },
+    {
+      why: "the room's state with a cookie not in the token's form",
+      method: "GET",
+      path: `/api/rooms/${ROOM_ID}/lobby`,
+      cookies: { [PLAYER_COOKIE]: `${TOKEN}x` },
+    },
+    {
+      why: "a POST to the room's state",
+      method: "POST",
+      path: `/api/rooms/${ROOM_ID}/lobby`,
+      cookies: { [PLAYER_COOKIE]: TOKEN },
+    },
+    {
+      why: "the room's page",
+      method: "GET",
+      path: `/r/${ROOM_ID}`,
       cookies: { [PLAYER_COOKIE]: TOKEN },
     },
   ])("reads the user once for $why", async ({ method, path, cookies = {} }) => {

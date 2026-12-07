@@ -4,8 +4,8 @@ import { askedLang } from "@/lib/i18n/screen-lang";
 import { logEvent } from "@/lib/log";
 import { jsonAnswer } from "@/lib/rooms/json-route";
 import { leaderQuestionsLeft, roomLobby, roomView } from "@/lib/rooms/server";
-import { playerCookieName, UUID_PATTERN } from "@/lib/rooms/tokens";
-import { createClient } from "@/lib/supabase";
+import { PLAYER_TOKEN_PATTERN, playerCookieName, UUID_PATTERN } from "@/lib/rooms/tokens";
+import { createClient, createSessionlessClient } from "@/lib/supabase";
 
 const ROUTE = "/api/rooms/[id]/lobby";
 
@@ -27,12 +27,20 @@ export const GET: APIRoute = async (context) => {
     return jsonAnswer({ error: "invalid_lang" }, 400);
   }
 
-  const supabase = createClient(context.request.headers, context.cookies);
+  // A guest of the room (a cookie of the room in the token's form) fetches without a session, and the middleware reads
+  // no user for it: room_lobby knows a guest by the token, and the screen fetches at once after its own "Za" in a vote
+  // to remove a player, before the bell wakes the others, so with the session the first account in Supabase's gateway
+  // log after a vote would be the voter's (implementation review F1 of context/changes/removal-vote; decision 6). The
+  // host, with no such cookie, is known by the session.
+  const playerToken = context.cookies.get(playerCookieName(roomId))?.value;
+  const supabase =
+    playerToken !== undefined && PLAYER_TOKEN_PATTERN.test(playerToken)
+      ? createSessionlessClient()
+      : createClient(context.request.headers, context.cookies);
   if (!supabase) {
     return jsonAnswer({ error: "service_unavailable" }, 503);
   }
 
-  const playerToken = context.cookies.get(playerCookieName(roomId))?.value;
   const result = await roomLobby(supabase, roomId, playerToken);
   if (!result.ok) {
     return jsonAnswer({ error: result.reason }, result.reason === "service_unavailable" ? 503 : 500);
