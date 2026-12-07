@@ -136,6 +136,30 @@ pasek „trwa głosowanie nad X” z „Za” i „Cofnij”, co widzi usuwany) 
     przeładowaniu i u spóźnionego jej nie ma. Odrzucone: tylko przy usunięciu (przy przepadnięciu pasek znika bez słowa)
     i nic (na odsłonie nie ma listy „Gracze”, więc nikt nie wie, co się stało).
 
+14. (07.12.2026, galeria Fazy 3) **Głosowanie otwierają na ekranie tylko goście bez roli; host i współhost mają
+    „Usuń”** (rekomendacja, Karol ją wybrał). Wiersz prowadzącego zostaje jak w S-09 (współhost i „Usuń”), bez wejścia
+    „usunąć?”; w trwającym głosowaniu prowadzący daje „Za” albo „Cofnij” na pasku jak każdy. Baza dalej przyjmuje
+    otwarcie od hosta (`vote_to_remove`), tylko ekran go nie oferuje, więc przypadek pokoju dwuosobowego (otwarcie
+    usuwa od razu) na ekranie nie występuje. Odrzucone: oba wejścia w wierszu prowadzącego (trzy przyciski w jednym
+    wierszu, a „Usuń” robi to samo szybciej).
+
+**Wybór Karola z galerii Fazy 3 (07.12.2026)** (galeria:
+`C:\Users\karol\AppData\Local\Temp\claude\s\156618338855\scratchpad\removal-gallery\gallery.html`, skrypt `build.mjs`
+obok; tymczasowe warianty w `src/components/removal-gallery/` i oznaczone części `src/pages/dev/room-window.astro`):
+
+- 1 → **A2**: sama ikona przy nicku (słowa tylko dla czytnika ekranu); tam, gdzie listy nie ma, „Głosowanie nad
+  usunięciem gracza…” rozwija kartę z graczami.
+- 2 → **B1**: samo pytanie w miejscu przycisku z „Anuluj”, jak „Usuń” z S-09.
+- 3 → **nowy wariant Karola, kółka**: pasek „głosowanie za usunięciem Kuby” z kółkami, jedno kółko to jeden potrzebny
+  głos, każdy głos „Za” stawia ptaszek, z liczbą w rodzaju „2/3”. Kółka bez nicków i bez stałego miejsca gracza:
+  ptaszki zapełniają się od lewej (twarda zasada anonimowości). Kształt paska (karta jak C1 czy jedna linia jak C2) do
+  wyboru na zrzutach z kółkami.
+- 4 → **D1**: „Trwa głosowanie nad twoim usunięciem”, bez przycisku.
+- 5 → **E2**: cichy kafelek na jedną linię w miejscu paska.
+- 6 → **F3**: wejścia zawsze zwyczajne; dotknięcie przy graczu na przerwie albo w trakcie innego głosowania daje
+  odmowę pod wierszem.
+- 7 → angielski ok.
+
 Decyzje planu zebrane (04.12.2026): pełny plan w `plan.md`, skrót w `plan-brief.md`.
 
 Wszystkie decyzje produktowe z punktu U zebrane (02.12.2026). Dalej: PRD (§Non-Goals, FR-004, nowe FR) i roadmapa za
