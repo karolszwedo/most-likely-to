@@ -3,7 +3,7 @@ change_id: removal-vote
 title: Głosowanie pokoju nad usunięciem gracza
 status: implementing
 created: 2026-12-02
-updated: 2026-12-04
+updated: 2026-12-07
 archived_at: null
 ---
 
