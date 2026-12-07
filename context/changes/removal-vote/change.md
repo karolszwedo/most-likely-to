@@ -1,7 +1,7 @@
 ---
 change_id: removal-vote
 title: Głosowanie pokoju nad usunięciem gracza
-status: implementing
+status: impl_reviewed
 created: 2026-12-02
 updated: 2026-12-07
 archived_at: null
@@ -142,6 +142,16 @@ pasek „trwa głosowanie nad X” z „Za” i „Cofnij”, co widzi usuwany) 
     otwarcie od hosta (`vote_to_remove`), tylko ekran go nie oferuje, więc przypadek pokoju dwuosobowego (otwarcie
     usuwa od razu) na ekranie nie występuje. Odrzucone: oba wejścia w wierszu prowadzącego (trzy przyciski w jednym
     wierszu, a „Usuń” robi to samo szybciej).
+
+15. (07.12.2026, przegląd implementacji F2) **W składzie, w którym otworzyć mógł tylko jeden gracz, wszyscy wiedzą,
+    kto otworzył głosowanie; gra tego nie ukrywa** (wariant A, rekomendacja, Karol: „Przyjmij A”). Otwarcie jest
+    głosem „Za”, a otwiera na ekranie tylko gość bez roli (decyzja 14). Gdy poza celem w pokoju został jeden gość bez
+    roli, pasek „Za: 1 z m” wskazuje go wszystkim, także celowi. Tak jest zawsze w pokoju trzyosobowym (host, Ania,
+    Bartek), ale też np. przy hoście, współhoście, Ani i Bartku. To wyjątek od „kto głosował za, nie dowie się nigdy”
+    (decyzja 3) większy niż łatwiejsze zgadywanie z decyzji 9. Przyjęty, bo w tak małym pokoju prowadzący i tak usuwa
+    jednym „Usuń”, a głosowanie ma sens w większym gronie. Odrzucone: B (gra nie pokazuje wejścia, gdy otwierający
+    byłby pewny), bo w pokoju trzyosobowym nikt nie mógłby otworzyć głosowania, a to nowa reguła w bazie, na ekranach
+    i w testach.
 
 **Wybór Karola z galerii Fazy 3 (07.12.2026)** (galeria:
 `C:\Users\karol\AppData\Local\Temp\claude\s\156618338855\scratchpad\removal-gallery\gallery.html`, skrypt `build.mjs`

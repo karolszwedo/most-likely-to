@@ -10,15 +10,22 @@ import { createClient, getPublicSupabaseConfig } from "@/lib/supabase";
 // signed-in host only.
 const PROTECTED_ROUTES = ["/gry"];
 
-// The routes of "Za" and "Cofnij" in a vote to remove a player (removal-vote), with the room's id.
-const REMOVAL_MOVE = /^\/api\/rooms\/([^/]+)\/removal-(?:vote|withdraw)$/;
+// The routes of "Za" and "Cofnij" in a vote to remove a player (removal-vote), with the room's id; with a slash at the
+// end too, since Astro (trailingSlash "ignore") hands that path to the same route (implementation review, F4).
+const REMOVAL_MOVE = /^\/api\/rooms\/([^/]+)\/removal-(?:vote|withdraw)\/?$/;
+// The room's state the screen fetches after each bell, after its own move and on its poll, with the room's id.
+const ROOM_STATE = /^\/api\/rooms\/([^/]+)\/lobby\/?$/;
 
-// "Za" or "Cofnij" in a vote to remove a player by a guest of the room, known by the room's cookie: a POST to one of
-// those routes with a cookie of that room in the token's form, the one the route itself takes the guest by
-// (src/pages/api/rooms/[id]/removal-vote.ts). Without such a cookie the caller is the host, who votes by the session.
-function removalMoveByToken(method: string, pathname: string, cookie: (name: string) => string | undefined): boolean {
-  if (method !== "POST") return false;
-  const roomId = REMOVAL_MOVE.exec(pathname)?.[1];
+// A request of a guest of the room, known by the room's cookie, that goes to Supabase without a session: "Za" or
+// "Cofnij" in a vote to remove a player (a POST to one of those routes) and the room's state (a GET of it), with a
+// cookie of that room in the token's form, the one the route itself takes the guest by
+// (src/pages/api/rooms/[id]/removal-vote.ts, lobby.ts). Without such a cookie the caller is the host, known by the
+// session. The room's state is here too since the screen fetches it at once after its own "Za" (RoomScreen's act),
+// before the bell wakes the other screens: with the session, the first account in the gateway log after a vote would
+// be the voter's (implementation review, F1).
+function guestWithoutSession(method: string, pathname: string, cookie: (name: string) => string | undefined): boolean {
+  const route = method === "POST" ? REMOVAL_MOVE : method === "GET" ? ROOM_STATE : null;
+  const roomId = route?.exec(pathname)?.[1];
   if (roomId === undefined || !UUID_PATTERN.test(roomId)) return false;
   const token = cookie(playerCookieName(roomId));
   return token !== undefined && PLAYER_TOKEN_PATTERN.test(token);
@@ -28,13 +35,14 @@ function removalMoveByToken(method: string, pathname: string, cookie: (name: str
 // Content-Security-Policy lets the page connect to Realtime at the same SUPABASE_URL the room's page hands its screen.
 export const onRequest = defineMiddleware(async (context, next) => {
   const supabaseUrl = getPublicSupabaseConfig()?.supabaseUrl ?? null;
-  // removal-vote (plan review, F1; decision 6 of context/changes/removal-vote/change.md): a guest's "Za" or "Cofnij"
-  // carries no session to Supabase in any call of the request, so a guest signed in to an account of their own leaves
-  // it in no gateway log next to the move. The route calls the database without a session; here the request gets no
-  // session client at all, since reading the user would ask Auth with the session (GET /auth/v1/user), and even a client
-  // only made may refresh an expired session in the background (@supabase/ssr's createServerClient loads the session
-  // for its onAuthStateChange). locals.user stays null; the database knows the guest by the token.
-  const sessionless = removalMoveByToken(
+  // removal-vote (plan review, F1; implementation review, F1; decision 6 of context/changes/removal-vote/change.md): a
+  // guest's "Za" or "Cofnij", and a guest's fetch of the room's state, carry no session to Supabase in any call of the
+  // request, so a guest signed in to an account of their own leaves it in no gateway log next to the move. The route
+  // calls the database without a session; here the request gets no session client at all, since reading the user would
+  // ask Auth with the session (GET /auth/v1/user), and even a client only made may refresh an expired session in the
+  // background (@supabase/ssr's createServerClient loads the session for its onAuthStateChange). locals.user stays
+  // null; the database knows the guest by the token.
+  const sessionless = guestWithoutSession(
     context.request.method,
     context.url.pathname,
     (name) => context.cookies.get(name)?.value,
