@@ -217,7 +217,6 @@ export function RemovalVoteBar({
         // Not a live region: RoomScreen's says it, once. The same words for the eye, until the view moves on.
         <p
           ref={noticeRef}
-          hidden
           role="note"
           className={cn(TILE, "text-muted-foreground flex min-h-11 items-center gap-2 px-3 py-1.5 text-sm")}
         >
