@@ -48,5 +48,11 @@ export const roomErrors: Messages["roomErrors"] = {
     proposal_unknown: "This suggestion is gone.",
     game_not_started: "A suggestion can be approved only once the game has started.",
     game_not_ended: "This game can’t be deleted while it’s still on. End it first.",
+    removal_self: "You can’t vote to remove yourself.",
+    removal_busy: "There’s already a vote to remove another player. Wait until it ends.",
+    removal_paused:
+      "There was a vote to remove this player not long ago. A new one can be opened only at a later question.",
+    removal_already_for: "Your “For” is already in.",
+    removal_not_for: "You have no “For” here to take back. The vote may have ended.",
   },
 };

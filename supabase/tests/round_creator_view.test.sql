@@ -62,11 +62,15 @@
 -- while another host's games, the room's own list and a question never met move nothing); start_game opening round 1
 -- only from a pool, and create_room's limit of 60 new games per account within an hour, with *_security_hardening.sql
 -- (context/archive/2026-11-16-security-hardening, plan Faza 1 #4: the helpers start from a pool of one question, and a
--- room put an hour back by the owner no longer counts). Each assertion about an object that may be missing must be its
--- own `not ok`, never an error that ends the file: nothing here names them statically. They are reached only through
--- to_regclass, to_regprocedure, pgTAP functions that report a missing table (table_privs_are, columns_are), lives_ok,
--- and the helpers below, which run a call or a count dynamically and hand the error back as text for the TAP
--- diagnostics.
+-- room put an hour back by the owner no longer counts); private.removal_votes, private.removal_backers,
+-- private.removal_pauses, vote_to_remove, withdraw_removal_vote and their helpers with *_removal_vote.sql (S-31,
+-- context/changes/removal-vote, plan Faza 1 #3: the vote to remove a player keeps who gave "Za" only while it runs, in
+-- unlogged tables reached only through the functions, and leaves no row of it once it ends, by a removal, a lapse, the
+-- last "Cofnij", the end of the game or the sweep, nor a "Za" of a player a leader removed). Each assertion about an
+-- object that may be missing must be its own `not ok`, never an error that ends the file: nothing here names them
+-- statically. They are reached only through to_regclass, to_regprocedure, pgTAP functions that report a missing table
+-- (table_privs_are, columns_are), lives_ok, and the helpers below, which run a call or a count dynamically and hand the
+-- error back as text for the TAP diagnostics.
 --
 -- Rounds are played through the functions as the game's roles: each call switches to anon, or to authenticated with
 -- the host in request.jwt.claims, and back to the owner. Hosts are rows inserted into auth.users by the owner. The
@@ -89,7 +93,7 @@
 
 begin;
 
-select plan(512);
+select plan(594);
 
 -- Helpers ------------------------------------------------------------------------------------------------------------
 
@@ -1198,6 +1202,81 @@ create function pg_temp.host_rooms(p_key text) returns text language sql as $$
   where r.host_id = pg_temp.host_of(p_key)
 $$;
 
+-- S-31: "Za" in the vote to remove the guest with nick p_target, as the room's guest p_nick with its own token; with no
+-- vote running it opens one. 'ok', or the whole answer.
+create function pg_temp.guest_votes_to_remove(p_key text, p_nick text, p_target text) returns text
+language plpgsql as $$
+declare
+  v_token text;
+begin
+  select g.player_token into v_token from pg_temp.test_guests g where g.room_key = p_key and g.nick = p_nick;
+  return pg_temp.outcome(pg_temp.call_as('anon', null, format(
+    'select public.vote_to_remove(%L, %L, %L)', pg_temp.room_of(p_key), p_target, v_token
+  )));
+end;
+$$;
+
+-- S-31: "Cofnij", the guest p_nick's "Za" in the vote over p_target taken back, with its own token. 'ok', or the whole
+-- answer.
+create function pg_temp.guest_withdraws(p_key text, p_nick text, p_target text) returns text language plpgsql as $$
+declare
+  v_token text;
+begin
+  select g.player_token into v_token from pg_temp.test_guests g where g.room_key = p_key and g.nick = p_nick;
+  return pg_temp.outcome(pg_temp.call_as('anon', null, format(
+    'select public.withdraw_removal_vote(%L, %L, %L)', pg_temp.room_of(p_key), p_target, v_token
+  )));
+end;
+$$;
+
+-- S-31: the room's rows of the vote to remove a player as one line, 'votes 1, backers 2, pauses: free from 4' (each
+-- pause's free_from, in order) or '... pauses: none', or why there is no count to give. Counts only: never which
+-- player a row names, so no voter and no target reaches the TAP output.
+create function pg_temp.removal_rows(p_key text) returns text language plpgsql as $$
+declare
+  v_rows text;
+begin
+  if pg_temp.room_of(p_key) is null then
+    return 'no room ' || p_key;
+  end if;
+  execute $q$
+    select 'votes ' || (select count(*) from private.removal_votes v where v.room_id = $1)
+      || ', backers ' || (select count(*) from private.removal_backers b where b.room_id = $1)
+      || ', pauses: ' || coalesce(
+        (
+          select 'free from ' || string_agg(x.free_from::text, ', ' order by x.free_from)
+          from private.removal_pauses x
+          where x.room_id = $1
+        ),
+        'none'
+      )
+  $q$ into v_rows using pg_temp.room_of(p_key);
+  return v_rows;
+exception when others then
+  return 'error ' || sqlstate || ': ' || sqlerrm;
+end;
+$$;
+
+-- S-31: the room's rows of private.removal_backers as one line, '2 rows, 0 of players gone': how many, and how many
+-- name a player who is no longer in the room, which no foreign key deletes (private.remove_from_room must). Counts
+-- only.
+create function pg_temp.backer_rows(p_key text) returns text language plpgsql as $$
+declare
+  v_rows text;
+begin
+  execute $q$
+    select count(*) || ' rows, ' || count(*) filter (
+      where not exists (select 1 from public.players p where p.id = b.player_id and p.room_id = b.room_id)
+    ) || ' of players gone'
+    from private.removal_backers b
+    where b.room_id = $1
+  $q$ into v_rows using pg_temp.room_of(p_key);
+  return v_rows;
+exception when others then
+  return 'error ' || sqlstate || ': ' || sqlerrm;
+end;
+$$;
+
 -- Positive control (green from day one) -------------------------------------------------------------------------------
 
 -- If this fails, the file reads the wrong database or the owner's view is broken: nothing below means anything.
@@ -2213,6 +2292,136 @@ select is(
   pg_temp.private_versions_of('ordered_candidates'),
   'ordered_candidates(p_room_id uuid, p_candidates text[])',
   'private.ordered_candidates exists in exactly one version'
+);
+
+-- Catalog: the vote to remove a player (S-31) -------------------------------------------------------------------------
+
+-- Oracle: PRD FR-032 and the NFR of the anonymous vote to remove a player, and context/changes/removal-vote/plan.md,
+-- Faza 1 #1 and #3 (decision 6). private.removal_backers is the one pair of a voter and a target the game keeps, and
+-- only while the vote runs: like the urn, unlogged, so the pair never reaches the WAL, a replica or a backup, reached
+-- only through the functions, never published, with no time and no sequence, and with no foreign key to
+-- public.players, whose check would lock the voter's row. The vote and the pauses name only their target. The scans of
+-- schema private above hold the three tables too, whatever they are called; these check them by name.
+select is(
+  (select c.relpersistence::text from pg_catalog.pg_class c where c.oid = to_regclass('private.removal_votes')),
+  'u',
+  'private.removal_votes is unlogged'
+);
+select is(
+  (select c.relpersistence::text from pg_catalog.pg_class c where c.oid = to_regclass('private.removal_backers')),
+  'u',
+  'private.removal_backers is unlogged'
+);
+select is(
+  (select c.relpersistence::text from pg_catalog.pg_class c where c.oid = to_regclass('private.removal_pauses')),
+  'u',
+  'private.removal_pauses is unlogged'
+);
+select table_privs_are(
+  'private', 'removal_votes', 'anon', array[]::name[], 'anon has no privilege on private.removal_votes'
+);
+select table_privs_are(
+  'private', 'removal_votes', 'authenticated', array[]::name[],
+  'authenticated has no privilege on private.removal_votes'
+);
+select table_privs_are(
+  'private', 'removal_backers', 'anon', array[]::name[], 'anon has no privilege on private.removal_backers'
+);
+select table_privs_are(
+  'private', 'removal_backers', 'authenticated', array[]::name[],
+  'authenticated has no privilege on private.removal_backers'
+);
+select table_privs_are(
+  'private', 'removal_pauses', 'anon', array[]::name[], 'anon has no privilege on private.removal_pauses'
+);
+select table_privs_are(
+  'private', 'removal_pauses', 'authenticated', array[]::name[],
+  'authenticated has no privilege on private.removal_pauses'
+);
+select is(
+  (select c.relrowsecurity from pg_catalog.pg_class c where c.oid = to_regclass('private.removal_votes')),
+  true,
+  'private.removal_votes has row level security on'
+);
+select is(
+  (select c.relrowsecurity from pg_catalog.pg_class c where c.oid = to_regclass('private.removal_backers')),
+  true,
+  'private.removal_backers has row level security on'
+);
+select is(
+  (select c.relrowsecurity from pg_catalog.pg_class c where c.oid = to_regclass('private.removal_pauses')),
+  true,
+  'private.removal_pauses has row level security on'
+);
+select columns_are(
+  'private', 'removal_votes', array['room_id', 'player_id', 'opened_round'],
+  'private.removal_votes has only room_id, player_id (the target) and opened_round: nobody who opened it'
+);
+select columns_are(
+  'private', 'removal_backers', array['room_id', 'player_id'],
+  'private.removal_backers has only room_id and player_id (who gave "Za"): no target, no time, no order'
+);
+select columns_are(
+  'private', 'removal_pauses', array['room_id', 'player_id', 'free_from'],
+  'private.removal_pauses has only room_id, player_id (the target) and free_from: no voter'
+);
+select is(
+  (
+    select coalesce(
+      string_agg(t.relnamespace::regnamespace::text || '.' || t.relname, ', ' order by t.relname),
+      'none'
+    )
+    from pg_catalog.pg_constraint k
+    join pg_catalog.pg_class t on t.oid = k.confrelid
+    where k.conrelid = to_regclass('private.removal_backers') and k.contype = 'f'
+  ),
+  'private.removal_votes',
+  'private.removal_backers has one foreign key, to private.removal_votes, and none to public.players'
+);
+
+-- A guest has no session, and neither has a co-host: "Za" and "Cofnij" are every player's, so they are public
+-- endpoints, with every check inside. remove_player, private.open_next_round, private.drop_round_state,
+-- private.close_stale_games and room_lobby, replaced by the same migration with the same signatures, keep their owners
+-- and grants (checked above: S-09, S-10, S-06 and S-18). The helpers run only inside the definer functions.
+select is(
+  pg_temp.function_facts('public.vote_to_remove(uuid, text, text)'),
+  'security definer | owner postgres | search_path="" | execute: anon, authenticated',
+  'vote_to_remove runs as postgres with an empty search_path, for anon and authenticated'
+);
+select is(
+  pg_temp.function_facts('public.withdraw_removal_vote(uuid, text, text)'),
+  'security definer | owner postgres | search_path="" | execute: anon, authenticated',
+  'withdraw_removal_vote runs as postgres with an empty search_path, for anon and authenticated'
+);
+select is(
+  pg_temp.versions_of('vote_to_remove'),
+  'vote_to_remove(p_room_id uuid, p_nick text, p_player_token text)',
+  'vote_to_remove exists in exactly one version'
+);
+select is(
+  pg_temp.versions_of('withdraw_removal_vote'),
+  'withdraw_removal_vote(p_room_id uuid, p_nick text, p_player_token text)',
+  'withdraw_removal_vote exists in exactly one version'
+);
+select is(
+  pg_temp.function_facts('private.removal_needed(uuid)'),
+  'security invoker | owner postgres | search_path="" | execute: nobody',
+  'private.removal_needed runs as its caller with an empty search_path, and no API role may call it'
+);
+select is(
+  pg_temp.function_facts('private.current_round_number(uuid)'),
+  'security invoker | owner postgres | search_path="" | execute: nobody',
+  'private.current_round_number runs as its caller with an empty search_path, and no API role may call it'
+);
+select is(
+  pg_temp.function_facts('private.settle_removal_vote(uuid)'),
+  'security invoker | owner postgres | search_path="" | execute: nobody',
+  'private.settle_removal_vote runs as its caller with an empty search_path, and no API role may call it'
+);
+select is(
+  pg_temp.function_facts('private.remove_from_room(uuid, uuid)'),
+  'security invoker | owner postgres | search_path="" | execute: nobody',
+  'private.remove_from_room runs as its caller with an empty search_path, and no API role may call it'
 );
 
 -- The scenarios' own question ids (S-17) -----------------------------------------------------------------------------
@@ -3414,6 +3623,246 @@ select lives_ok(
 select is(
   pg_temp.host_opens_new_room('games-limit'), 'ok',
   'create_room as host L opens a game again: a room created 61 minutes ago no longer counts'
+);
+
+-- S-31: a removal by vote leaves no row of the vote ----------------------------------------------------------------
+
+-- Oracle: context/changes/removal-vote/plan.md, Faza 1 #3, and the anonymity boundary of decision 6: the pair of a
+-- voter and a target lives in private.removal_backers only while the vote runs. Host, Ola, Bartek and Kuba: 2 of the 3
+-- others remove Kuba (decision 2).
+select isnt(
+  pg_temp.open_room('removal-voted', array['Ola', 'Bartek', 'Kuba']), null,
+  'setup: a host opens a room and 3 guests join'
+);
+select is(
+  pg_temp.guest_votes_to_remove('removal-voted', 'Ola', 'Kuba'), 'ok',
+  'vote_to_remove as Ola opens a vote to remove Kuba'
+);
+select is(
+  pg_temp.removal_rows('removal-voted'), 'votes 1, backers 1, pauses: none',
+  'while the vote runs, the room holds the vote and its one "Za"'
+);
+select is(
+  pg_temp.guest_votes_to_remove('removal-voted', 'Bartek', 'Kuba'), 'ok',
+  'vote_to_remove as Bartek gives the second "Za", which removes Kuba'
+);
+select is(
+  (select count(*)::integer from public.players p where p.room_id = pg_temp.room_of('removal-voted')),
+  3,
+  'the second "Za" removed Kuba: 3 players are left'
+);
+select is(
+  pg_temp.removal_rows('removal-voted'), 'votes 0, backers 0, pauses: none',
+  'after the removal by vote, no row of the vote, its "Za" or a pause is left'
+);
+
+-- S-31: a vote lapses two questions after it opened, with its "Za", and leaves a pause -------------------------------
+
+-- Decisions 4 and 11: a vote opened at question 1 lasts through question 2 and goes when question 3 opens, a skip
+-- counting as a question; its target gets a pause until question 5. Host, Ola and Bartek.
+select isnt(
+  pg_temp.open_room('removal-lapsed', array['Ola', 'Bartek']), null, 'setup: a host opens a room and 2 guests join'
+);
+select is(pg_temp.host_starts('removal-lapsed'), 'ok', 'start_game as the host starts the game with a vote to lapse');
+select is(
+  pg_temp.guest_votes_to_remove('removal-lapsed', 'Ola', 'Bartek'), 'ok',
+  'vote_to_remove as Ola opens a vote to remove Bartek at question 1'
+);
+select is(
+  pg_temp.removal_rows('removal-lapsed'), 'votes 1, backers 1, pauses: none',
+  'at question 1, the room holds the vote and its one "Za"'
+);
+select is(
+  pg_temp.host_skips('removal-lapsed', 1, array['na-co-dzien-001', 'na-co-dzien-002']), 'ok',
+  'skip_round as the host opens question 2'
+);
+select is(
+  pg_temp.removal_rows('removal-lapsed'), 'votes 1, backers 1, pauses: none',
+  'at question 2, the vote opened at question 1 still holds its row and its one "Za"'
+);
+select is(
+  pg_temp.host_skips('removal-lapsed', 2, array['na-co-dzien-001', 'na-co-dzien-002', 'na-co-dzien-003']), 'ok',
+  'skip_round as the host opens question 3'
+);
+select is(
+  pg_temp.removal_rows('removal-lapsed'), 'votes 0, backers 0, pauses: free from 5',
+  'leftover rows after the lapse: when question 3 opens no row of the vote or its "Za" is left, only a pause to 5'
+);
+
+-- S-31: the last "Cofnij" leaves a pause, and "Zakończ grę" leaves nothing ------------------------------------------
+
+-- Decisions 4, 7 and 11. Host, Ola, Bartek and Kuba: in the lobby Ola opens a vote over Kuba and takes her "Za" back,
+-- so Kuba is on a pause until question 2; at question 1 she opens one over Bartek; then the host ends the game.
+select isnt(
+  pg_temp.open_room('removal-withdrawn', array['Ola', 'Bartek', 'Kuba']), null,
+  'setup: a host opens a room and 3 guests join'
+);
+select is(
+  pg_temp.guest_votes_to_remove('removal-withdrawn', 'Ola', 'Kuba'), 'ok',
+  'vote_to_remove as Ola opens a vote to remove Kuba in the lobby'
+);
+select is(
+  pg_temp.guest_withdraws('removal-withdrawn', 'Ola', 'Kuba'), 'ok',
+  'withdraw_removal_vote as Ola takes back the vote''s only "Za"'
+);
+select is(
+  pg_temp.removal_rows('removal-withdrawn'), 'votes 0, backers 0, pauses: free from 2',
+  'after the last "Cofnij", no row of the vote or its "Za" is left, only a pause to question 2'
+);
+select is(pg_temp.host_starts('removal-withdrawn'), 'ok', 'start_game as the host starts the game');
+select is(
+  pg_temp.guest_votes_to_remove('removal-withdrawn', 'Ola', 'Bartek'), 'ok',
+  'vote_to_remove as Ola opens a vote to remove Bartek at question 1'
+);
+select is(
+  pg_temp.removal_rows('removal-withdrawn'), 'votes 1, backers 1, pauses: free from 2',
+  'before Zakończ grę, the room holds the vote, its one "Za" and the pause'
+);
+select is(pg_temp.host_ends('removal-withdrawn'), 'ok', 'end_game as the host ends the game while the vote runs');
+select is(
+  pg_temp.removal_rows('removal-withdrawn'), 'votes 0, backers 0, pauses: none',
+  'after Zakończ grę, no row of the vote, its "Za" or a pause is left, and no new pause'
+);
+
+-- S-31: "Nowa gra" leaves nothing of the vote -----------------------------------------------------------------------
+
+select isnt(
+  pg_temp.open_room('removal-new', array['Ola', 'Bartek', 'Kuba']), null, 'setup: a host opens a room and 3 guests join'
+);
+select is(
+  pg_temp.guest_votes_to_remove('removal-new', 'Ola', 'Kuba'), 'ok',
+  'vote_to_remove as Ola opens a vote to remove Kuba in the lobby'
+);
+select is(
+  pg_temp.guest_withdraws('removal-new', 'Ola', 'Kuba'), 'ok', 'withdraw_removal_vote as Ola takes back her "Za"'
+);
+select is(
+  pg_temp.guest_votes_to_remove('removal-new', 'Ola', 'Bartek'), 'ok',
+  'vote_to_remove as Ola opens a vote to remove Bartek in the lobby'
+);
+select is(
+  pg_temp.removal_rows('removal-new'), 'votes 1, backers 1, pauses: free from 2',
+  'before Nowa gra, the lobby holds the vote, its one "Za" and the pause'
+);
+select is(
+  pg_temp.host_opens_new_room('removal-new'), 'ok', 'setup: Nowa gra with confirmation closes the room'
+);
+select is(pg_temp.room_status('removal-new'), 'closed', 'Nowa gra closed the room with the vote');
+select is(
+  pg_temp.removal_rows('removal-new'), 'votes 0, backers 0, pauses: none',
+  'after Nowa gra, no row of the vote, its "Za" or a pause is left'
+);
+
+-- S-31: the hourly sweep: a stale game and a lobby left for 12 hours keep nothing of the vote -----------------------
+
+-- A vote opened in a lobby lapses at no question while the room stays there, so the sweep's lobby branch deletes it.
+-- Each room: in the lobby Ola opens a vote over Kuba and takes her "Za" back (a pause), then opens one over Bartek.
+select isnt(
+  pg_temp.open_room('removal-stale', array['Ola', 'Bartek', 'Kuba']), null,
+  'setup: a host opens a room and 3 guests join'
+);
+select is(
+  pg_temp.guest_votes_to_remove('removal-stale', 'Ola', 'Kuba'), 'ok',
+  'vote_to_remove as Ola opens a vote to remove Kuba in the room to go stale'
+);
+select is(
+  pg_temp.guest_withdraws('removal-stale', 'Ola', 'Kuba'), 'ok', 'withdraw_removal_vote as Ola takes back her "Za"'
+);
+select is(pg_temp.host_starts('removal-stale'), 'ok', 'start_game as the host starts the game to go stale');
+select is(
+  pg_temp.guest_votes_to_remove('removal-stale', 'Ola', 'Bartek'), 'ok',
+  'vote_to_remove as Ola opens a vote to remove Bartek at question 1'
+);
+select is(
+  pg_temp.removal_rows('removal-stale'), 'votes 1, backers 1, pauses: free from 2',
+  'before the sweep, the stale game holds the vote, its one "Za" and the pause'
+);
+select lives_ok(
+  format(
+    'update public.rooms set started_at = now() - interval %L where id = %L',
+    '13 hours', pg_temp.room_of('removal-stale')
+  ),
+  'setup: the game with the vote started 13 hours ago (rooms.started_at)'
+);
+
+select isnt(
+  pg_temp.open_room('removal-old-lobby', array['Ola', 'Bartek', 'Kuba']), null,
+  'setup: a host opens a room and 3 guests join'
+);
+select is(
+  pg_temp.guest_votes_to_remove('removal-old-lobby', 'Ola', 'Kuba'), 'ok',
+  'vote_to_remove as Ola opens a vote to remove Kuba in the lobby to abandon'
+);
+select is(
+  pg_temp.guest_withdraws('removal-old-lobby', 'Ola', 'Kuba'), 'ok',
+  'withdraw_removal_vote as Ola takes back her "Za"'
+);
+select is(
+  pg_temp.guest_votes_to_remove('removal-old-lobby', 'Ola', 'Bartek'), 'ok',
+  'vote_to_remove as Ola opens a vote to remove Bartek in the lobby to abandon'
+);
+select is(
+  pg_temp.removal_rows('removal-old-lobby'), 'votes 1, backers 1, pauses: free from 2',
+  'before the sweep, the old lobby holds the vote, its one "Za" and the pause'
+);
+select lives_ok(
+  format(
+    'update public.rooms set created_at = now() - interval %L where id = %L',
+    '13 hours', pg_temp.room_of('removal-old-lobby')
+  ),
+  'setup: the lobby with the vote was created 13 hours ago (rooms.created_at)'
+);
+
+select lives_ok('select private.close_stale_games()', 'private.close_stale_games() runs as the owner over votes');
+select is(pg_temp.room_status('removal-stale'), 'closed', 'the sweep closes the stale game with the vote');
+select is(
+  pg_temp.removal_rows('removal-stale'), 'votes 0, backers 0, pauses: none',
+  'the sweep leaves no row of the stale game''s vote, its "Za" or a pause'
+);
+select is(pg_temp.room_status('removal-old-lobby'), 'lobby', 'the sweep leaves the old lobby in the lobby');
+select is(
+  pg_temp.removal_rows('removal-old-lobby'), 'votes 0, backers 0, pauses: none',
+  'the sweep leaves no row of the old lobby''s vote, its "Za" or a pause'
+);
+
+-- S-31: a leader removing a voter deletes that voter's "Za" ---------------------------------------------------------
+
+-- Plan, Faza 1 #2: private.removal_backers has no foreign key to public.players, so private.remove_from_room deletes
+-- the removed player's "Za" itself; a row left behind would count a "Za" of nobody in the room. Host, Ola, Bartek,
+-- Kuba, Ewa and Zosia: Ola opens a vote over Zosia and Bartek gives the second "Za" (3 needed); the host removes Ola,
+-- then Bartek, the last voter, which ends the vote with a pause.
+select isnt(
+  pg_temp.open_room('removal-backer', array['Ola', 'Bartek', 'Kuba', 'Ewa', 'Zosia']), null,
+  'setup: a host opens a room and 5 guests join'
+);
+select is(
+  pg_temp.guest_votes_to_remove('removal-backer', 'Ola', 'Zosia'), 'ok',
+  'vote_to_remove as Ola opens a vote to remove Zosia'
+);
+select is(
+  pg_temp.guest_votes_to_remove('removal-backer', 'Bartek', 'Zosia'), 'ok',
+  'vote_to_remove as Bartek gives the second "Za" of the 3 needed'
+);
+select is(
+  pg_temp.backer_rows('removal-backer'), '2 rows, 0 of players gone', 'the vote holds the 2 "Za" of players in the room'
+);
+select is(
+  pg_temp.host_removes('removal-backer', 'Ola'), 'ok', 'remove_player as the host removes Ola, a voter not the last'
+);
+select is(
+  pg_temp.backer_rows('removal-backer'), '1 rows, 0 of players gone',
+  'removal of a backer by the leader: Ola''s "Za" went with her, and no "Za" of a removed player is left'
+);
+select is(
+  pg_temp.removal_rows('removal-backer'), 'votes 1, backers 1, pauses: none',
+  'the vote over Zosia goes on with Bartek''s one "Za"'
+);
+select is(
+  pg_temp.host_removes('removal-backer', 'Bartek'), 'ok', 'remove_player as the host removes Bartek, the last voter'
+);
+select is(
+  pg_temp.removal_rows('removal-backer'), 'votes 0, backers 0, pauses: free from 2',
+  'removal of the last backer by the leader: the vote ends with no row of it or its "Za" left, only a pause to 2'
 );
 
 select * from finish();

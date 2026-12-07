@@ -158,6 +158,46 @@ export const room = {
     busy: "Usuwam…",
     cancel: "Anuluj",
   },
+  // The room's vote to remove a player (S-31, głosowanie nad usunięciem; Karol's picks of 2026-12-07 in
+  // context/changes/removal-vote/change.md: A2, B1, K1, D1, E2, F3). Only a guest with no role opens one on screen
+  // (decision 14), with the icon next to a nick (RemovalVoteButton) or, where the view has no list "Gracze", through
+  // the card of players (RemovalVotePicker); every player but the target gives "Za" or "Cofnij" on the bar
+  // (RemovalVoteBar), which shows the count and never who.
+  removalVote: {
+    // The icon next to a nick: its name for a screen reader (the eye sees the icon alone).
+    entryLabel: (nick: string) => `Głosowanie nad usunięciem: ${nick}`,
+    // The question in the icon's place, with "Anuluj" next to it, and the press on its way.
+    confirm: (nick: string) => `Otworzyć głosowanie nad usunięciem: ${nick}?`,
+    opening: "Otwieranie…",
+    cancel: "Anuluj",
+    // The entry where the view has no list "Gracze" (the reveal, a skipped question, the voting before the own vote):
+    // the button that unfolds the card of players, the card's title and hint, and the button that folds it.
+    pickerButton: "Głosowanie nad usunięciem gracza…",
+    pickerTitle: "Nad kim otworzyć głosowanie?",
+    pickerHint: "Wybierz gracza. Hosta nie da się usunąć głosowaniem.",
+    fold: "Zwiń",
+    // The bar above the view: its title, the target's own, the count for a screen reader and the ratio next to the
+    // circles for the eye (one circle per "Za" needed, a tick for each given), the quiet line once the player's own
+    // "Za" is in, and the buttons, each also on its way.
+    title: (nick: string) => `Trwa głosowanie nad usunięciem: ${nick}`,
+    targetTitle: "Trwa głosowanie nad twoim usunięciem",
+    count: (votesFor: number, needed: number) => `Za: ${String(votesFor)} z ${String(needed)} potrzebnych`,
+    ratio: (votesFor: number, needed: number) => `${String(votesFor)}/${String(needed)}`,
+    mine: "Twój głos „Za” jest oddany.",
+    for: "Za",
+    forLabel: (nick: string) => `Za usunięciem: ${nick}`,
+    forSending: "Wysyłanie…",
+    undo: "Cofnij",
+    undoSending: "Cofanie…",
+    // The quiet line in the bar's place once the vote ended, which a screen reader hears too: the target is gone, or
+    // stays (the target's own screen in the second person).
+    gone: (nick: string) => `${nick} nie jest już w pokoju.`,
+    stays: (nick: string) => `Głosowanie nad usunięciem się skończyło: ${nick} zostaje.`,
+    staysMe: "Głosowanie nad twoim usunięciem się skończyło: zostajesz.",
+    // What a screen reader hears when a vote opens (the target's own screen in the second person); never who opened it.
+    opened: (nick: string) => `Otwarto głosowanie nad usunięciem: ${nick}.`,
+    openedMe: "Otwarto głosowanie nad twoim usunięciem.",
+  },
   // A leader's players' link (PlayerLink, S-09).
   playerLink: {
     label: "Link dla graczy",

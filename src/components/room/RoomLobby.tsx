@@ -20,6 +20,12 @@ import {
 } from "@/components/room/PlayerColorPicker";
 import PlayerLink, { type LinkPreview } from "@/components/room/PlayerLink";
 import QuestionList, { type QuestionListActions, type QuestionListPreview } from "@/components/room/QuestionList";
+import {
+  mayOpenRemoval,
+  opensRemoval,
+  RemovalVoteButton,
+  type RemovalEntriesPreview,
+} from "@/components/room/RemovalVoteButton";
 import { mayRemove, RemovePlayerButton, type RemovalPreview } from "@/components/room/RemovePlayerButton";
 import type { ActionOutcome } from "@/components/room/room-actions";
 import { QuestionCountBadge } from "@/components/room/RoundCounter";
@@ -30,7 +36,7 @@ import { MIN_PLAYERS, type RoomView } from "@/lib/rooms/shared";
 import { cn } from "@/lib/utils";
 
 // /dev/room-states only: the starting state of this lobby; the real page never sets it.
-export interface LobbyPreview {
+export interface LobbyPreview extends RemovalEntriesPreview {
   copied?: boolean;
   starting?: boolean;
   startError?: string | null;
@@ -62,14 +68,18 @@ interface Props {
   onColor: (color: number) => Promise<ActionOutcome>;
   // A leader removes a guest (RemovePlayerButton), sent the same way.
   onRemove: (nick: string) => Promise<ActionOutcome>;
-  // How many refreshed states the screen has had (useRoomState), for CohostButton and RemovePlayerButton.
+  // A guest with no role opens a vote to remove a player (RemovalVoteButton, S-31), sent the same way.
+  onOpenRemoval: (nick: string) => Promise<ActionOutcome>;
+  // How many refreshed states the screen has had (useRoomState), for CohostButton, RemovePlayerButton and
+  // RemovalVoteButton.
   refreshes: number;
   preview?: LobbyPreview;
 }
 
 // The lobby: a leader's (the host's or a co-host's, S-07) players' link (S-09) and "Zacznij grę", the host's game's
 // question list ("Przejrzyj pytania"), the list of players for everyone, with the host's co-host switch by each
-// guest's nick and a leader's "Usuń" (S-09). RoomScreen keeps the state live, the link included (view.linkUrl): a link
+// guest's nick, a leader's "Usuń" (S-09) and, for a guest with no role, the entry to a vote to remove a player (S-31,
+// RemovalVoteButton). RoomScreen keeps the state live, the link included (view.linkUrl): a link
 // replaced by a removal shows with the next fetch. Under the subtitle, for every role, the number of the game's
 // questions (game-length, QuestionCountBadge): the host's moves on the list ring the bell, so it changes on every
 // screen at once.
@@ -83,6 +93,7 @@ export default function RoomLobby({
   onCohost,
   onColor,
   onRemove,
+  onOpenRemoval,
   refreshes,
   preview,
 }: Props) {
@@ -96,6 +107,9 @@ export default function RoomLobby({
   const { linkUrl } = view;
   // The host, or a guest with the co-host role (S-07): "Zacznij grę".
   const leads = view.leader;
+  // A row with buttons at its end: a leader's ("Usuń", the host's switch) or a guest's with no role, whose rows hold
+  // the entry to a vote to remove a player (S-31).
+  const rowActions = leads || opensRemoval(view);
   const canStart = view.players.length >= MIN_PLAYERS;
   const colors = playerColors(view.players);
   const startHintId = `${idPrefix}start-hint`;
@@ -221,12 +235,12 @@ export default function RoomLobby({
                 className={cn(
                   TILE,
                   PLAYER_ROW,
-                  leads ? COHOST_ROW : "justify-between py-2.5",
+                  rowActions ? COHOST_ROW : "justify-between py-2.5",
                   // The own row holds the palette of colours under the nick (S-18).
                   isMe && "flex-wrap",
                 )}
               >
-                <span className={cn("flex min-w-0 items-center gap-x-2", leads && "mr-auto")}>
+                <span className={cn("flex min-w-0 items-center gap-x-2", rowActions && "mr-auto")}>
                   {/* The player's stored colour (playerColors), as on the reveal's pie; the own dot is the button that
                       changes it. Outside the nick's span, so a long nick wraps next to its dot. */}
                   {isMe ? (
@@ -240,7 +254,7 @@ export default function RoomLobby({
                   )}
                   <span className="min-w-0 break-words">{player.nick}</span>
                 </span>
-                <span className={cn("flex shrink-0 gap-1.5", leads && "ml-auto")}>
+                <span className={cn("flex shrink-0 gap-1.5", rowActions && "ml-auto")}>
                   {player.host && <Badge variant="secondary">{t.room.lobby.hostBadge}</Badge>}
                   {/* In the host's view the switch stands in the badge's place; pressed, it looks the same. */}
                   {player.cohost && !switchShown && <CohostBadge />}
@@ -261,6 +275,14 @@ export default function RoomLobby({
                     onRemove={onRemove}
                     refreshes={refreshes}
                     preview={preview?.removal}
+                  />
+                )}
+                {mayOpenRemoval(view, player) && (
+                  <RemovalVoteButton
+                    nick={player.nick}
+                    onOpen={onOpenRemoval}
+                    refreshes={refreshes}
+                    preview={preview?.removalEntry}
                   />
                 )}
                 {isMe && <ColorPalette picker={picker} />}

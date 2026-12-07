@@ -1,4 +1,5 @@
 import { contentLang, messages, type UiLang } from "@/lib/i18n";
+import type { RemovalEnd } from "@/lib/rooms/removal-notice";
 import { questionSentence, type RoomView } from "@/lib/rooms/shared";
 
 // What the room screen tells a screen reader when the game moves on, and when it shows the note after a skip, worked
@@ -54,4 +55,31 @@ export function roleAnnouncement(wasLeader: boolean, view: RoomView, lang: UiLan
   if (view.role === "host" || view.status === "closed" || view.leader === wasLeader) return "";
   const t = messages(lang).announce;
   return view.leader ? t.cohostGiven : t.cohostTaken;
+}
+
+// The quiet line in the bar's place once a vote to remove a player ended (removal-vote, Karol's pick E2), the same
+// words a screen reader hears: the target is gone, or stays; the target's own screen, which only sees it stay, in the
+// second person. me: the nick of the screen's own player.
+export function removalEndSentence(end: RemovalEnd, me: string, lang: UiLang): string {
+  const t = messages(lang).room.removalVote;
+  if (end.kind === "gone") return t.gone(end.nick);
+  return end.nick === me ? t.staysMe : t.stays(end.nick);
+}
+
+// What a screen reader hears when a vote to remove a player opens or ends between two refreshes (removal-vote, plan
+// Faza 3 #3; removal-notice.ts finds both): the end first, then the opening, so an end over X and an opening over Y in
+// one refresh are said as both; the target's own screen in the second person; never who opened it or gave "Za". ""
+// with neither. A change of the count of "Za" alone is no news: the bar shows it. Apart from announcementKey, as
+// roleAnnouncement: a vote changes no question, phase or status, and one that lapses with a leader's move is said
+// with the new question.
+export function removalAnnouncement(
+  news: { end: RemovalEnd | null; opened: string | null },
+  me: string,
+  lang: UiLang,
+): string {
+  const t = messages(lang).room.removalVote;
+  const sentences: string[] = [];
+  if (news.end !== null) sentences.push(removalEndSentence(news.end, me, lang));
+  if (news.opened !== null) sentences.push(news.opened === me ? t.openedMe : t.opened(news.opened));
+  return sentences.join(" ");
 }

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { announcement, announcementKey, roleAnnouncement, skipNotice } from "@/lib/rooms/announce";
+import {
+  announcement,
+  announcementKey,
+  removalAnnouncement,
+  removalEndSentence,
+  roleAnnouncement,
+  skipNotice,
+} from "@/lib/rooms/announce";
 import type { LobbyPlayer, RoomView } from "@/lib/rooms/shared";
 
 // What the room screen's live region says when the game moves on, and when the screen shows the note after a skip
@@ -8,7 +15,9 @@ import type { LobbyPlayer, RoomView } from "@/lib/rooms/shared";
 // context/archive/2026-11-07-game-length/plan.md, Faza 3 #4: the same as "Pytanie N z T" on the screen), and a change
 // of that count alone is no news; a skip and the end of the evening have their own words, the note belongs to the round
 // after a skip alone; a guest hears when the host gives them the co-host role and when the host takes it back
-// (context/changes/co-host-role/plan.md, Faza 3 #3), apart from the key. The Polish sentences are not copied here
+// (context/changes/co-host-role/plan.md, Faza 3 #3), apart from the key; every player hears a vote to remove a player
+// open and end, the target in the second person, never a change of its count alone (context/changes/removal-vote/
+// plan.md, Faza 3 #3). The Polish sentences are not copied here
 // (test-plan §6.1); the states are written by hand from the contract in src/lib/rooms/shared.ts, the players' link of a
 // leader's view included (S-09), which nothing here announces.
 
@@ -23,6 +32,8 @@ const OTHER_QUESTION = "zjadłby pizzę z ananasem";
 const LINK_URL = "https://most-likely-to.charlesonthewave.workers.dev/j/Xq3vL9tR2mWb7KpZ0aYc_e";
 // players-only-live-channel: the room's channel key in every player's view, which nothing here announces.
 const CHANNEL_KEY = "Pk7sW2nQ9xLb4VmT8rYc-a";
+// removal-vote: no vote to remove a player and no pause, in every player's view; nothing here announces them.
+const NO_REMOVAL: RoomView["removal"] = { vote: null, paused: [] };
 
 function lobby(): RoomView {
   return {
@@ -43,6 +54,7 @@ function lobby(): RoomView {
     summary: null,
     linkUrl: LINK_URL,
     channel_key: CHANNEL_KEY,
+    removal: NO_REMOVAL,
     lang: "pl",
   };
 }
@@ -89,6 +101,7 @@ function voting(
     summary: null,
     linkUrl: options.role === "host" ? LINK_URL : null,
     channel_key: CHANNEL_KEY,
+    removal: NO_REMOVAL,
     lang: "pl",
   };
 }
@@ -126,6 +139,7 @@ function revealed(number: number): RoomView {
     summary: null,
     linkUrl: null,
     channel_key: CHANNEL_KEY,
+    removal: NO_REMOVAL,
     lang: "pl",
   };
 }
@@ -149,6 +163,7 @@ function skipped(number: number, role: "host" | "guest" = "guest"): RoomView {
     summary: null,
     linkUrl: role === "host" ? LINK_URL : null,
     channel_key: CHANNEL_KEY,
+    removal: NO_REMOVAL,
     lang: "pl",
   };
 }
@@ -172,6 +187,7 @@ function closed(role: "host" | "guest"): RoomView {
     summary: null,
     linkUrl: role === "host" ? LINK_URL : null,
     channel_key: CHANNEL_KEY,
+    removal: NO_REMOVAL,
     lang: "pl",
   };
 }
@@ -335,5 +351,64 @@ describe("roleAnnouncement", () => {
   it("is apart from announcementKey, so a role is never announced as a new question", () => {
     expect(announcementKey(asCohost(voting(2)))).toBe(announcementKey(voting(2)));
     expect(announcementKey(asCohost(guestLobby()))).toBe(announcementKey(guestLobby()));
+  });
+});
+
+describe("removalEndSentence", () => {
+  it("says the target is gone and that they stay in words of its own, each with the nick", () => {
+    const gone = removalEndSentence({ kind: "gone", nick: "Kuba" }, "Bartek", "pl");
+    const stays = removalEndSentence({ kind: "stays", nick: "Kuba" }, "Bartek", "pl");
+    expect(gone).toContain("Kuba");
+    expect(stays).toContain("Kuba");
+    expect(gone).not.toBe(stays);
+  });
+
+  it("tells the target who stays in the second person, without their own nick", () => {
+    const mine = removalEndSentence({ kind: "stays", nick: "Bartek" }, "Bartek", "pl");
+    expect(mine).not.toBe("");
+    expect(mine).not.toContain("Bartek");
+  });
+
+  it("speaks the screen’s language", () => {
+    const end = { kind: "stays", nick: "Kuba" } as const;
+    expect(removalEndSentence(end, "Bartek", "en")).not.toBe(removalEndSentence(end, "Bartek", "pl"));
+  });
+});
+
+describe("removalAnnouncement", () => {
+  it("says a vote opened, with its target", () => {
+    const opened = removalAnnouncement({ end: null, opened: "Kuba" }, "Bartek", "pl");
+    expect(opened).toContain("Kuba");
+  });
+
+  it("tells the target a vote over them opened in the second person, without their own nick", () => {
+    const mine = removalAnnouncement({ end: null, opened: "Bartek" }, "Bartek", "pl");
+    expect(mine).not.toBe("");
+    expect(mine).not.toContain("Bartek");
+    expect(mine).not.toBe(removalAnnouncement({ end: null, opened: "Kuba" }, "Bartek", "pl"));
+  });
+
+  it("says an end in the same words as the line on the screen", () => {
+    const end = { kind: "gone", nick: "Kuba" } as const;
+    expect(removalAnnouncement({ end, opened: null }, "Bartek", "pl")).toBe(removalEndSentence(end, "Bartek", "pl"));
+  });
+
+  it("says the end first and then the opening, when one vote ended and another opened in one refresh", () => {
+    const end = { kind: "stays", nick: "Kuba" } as const;
+    const ended = removalEndSentence(end, "Bartek", "pl");
+    const opened = removalAnnouncement({ end: null, opened: "Zosia" }, "Bartek", "pl");
+    expect(removalAnnouncement({ end, opened: "Zosia" }, "Bartek", "pl")).toBe(`${ended} ${opened}`);
+  });
+
+  it("says nothing with no news", () => {
+    expect(removalAnnouncement({ end: null, opened: null }, "Bartek", "pl")).toBe("");
+  });
+
+  it("is apart from announcementKey, so a vote is never announced as a new question", () => {
+    const withVote: RoomView = {
+      ...voting(2),
+      removal: { vote: { nick: "Kuba", votes_for: 1, needed: 2, me_for: false }, paused: [] },
+    };
+    expect(announcementKey(withVote)).toBe(announcementKey(voting(2)));
   });
 });

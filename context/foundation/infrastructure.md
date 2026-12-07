@@ -188,7 +188,10 @@ Jest marzec 2027. Gra umarła po trzecim wieczorze i nikt do niej nie wraca. Pie
   - `rollback`, `versions deploy` i `delete` trzeba dopisać do `ask` w `.claude/settings.json` przed pierwszym wdrożeniem.
 - **Logs:**
   - `npx wrangler tail <nazwa-workera> --format pretty`, a przy szukaniu błędów z `--status error`.
-  - Workers Logs w panelu, bo observability jest włączone w `wrangler.jsonc`.
+  - Workers Logs w panelu, bo observability jest włączone w `wrangler.jsonc`, ale bez zapisu wejść
+    (`observability.logs.invocation_logs: false`, od `removal-vote`, decyzja 12): Cloudflare trzymałby przez 7 dni każde
+    wejście z adresem IP gracza, a kolejność pierwszych wejść do pokoju daje nick. Zostają linie `logEvent`, błędy
+    (`console.error` Astro) i `wrangler tail`.
   - Serwer MCP Observability ewentualnie później.
 
 ## Risk Register

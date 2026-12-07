@@ -32,6 +32,8 @@ import type {
   LobbyPlayer,
   OwnProposals,
   QuestionProposal,
+  RemovalPause,
+  RemovalVote,
   RoomView,
   RoundResult,
 } from "@/lib/rooms/shared";
@@ -91,6 +93,9 @@ const LINK_URL = `https://most-likely-to.charlesonthewave.workers.dev/j/${LINK_T
 // The room's channel key (players-only-live-channel), in the real form (22 base64url characters), which every player's
 // view carries; a preview never listens on it.
 const CHANNEL_KEY = "Pk7sW2nQ9xLb4VmT8rYc-a";
+// removal-vote: no vote to remove a player and nobody on a pause, in every player's view but those of the group "Gra:
+// głosowanie nad usunięciem" (REMOVAL_STATES below, withRemoval).
+const NO_REMOVAL: RoomView["removal"] = { vote: null, paused: [] };
 // color: each player's stored colour (S-18), here the first free one on the way in, so the host 0 and then each guest
 // the next one, as before the players picked their own.
 const hostAlone: LobbyPlayer[] = [{ nick: "Ola", host: true, cohost: false, color: 0 }];
@@ -482,12 +487,13 @@ const HISTORY_STATES: { id: string; label: string; history: GameHistoryView }[] 
 // carries the room's channel key (players-only-live-channel).
 type Who = "host" | "cohost" | "guest";
 
-function seat(who: Who): Pick<RoomView, "role" | "leader" | "linkUrl" | "channel_key" | "lang"> {
+function seat(who: Who): Pick<RoomView, "role" | "leader" | "linkUrl" | "channel_key" | "removal" | "lang"> {
   return {
     role: who === "host" ? "host" : "guest",
     leader: who !== "guest",
     linkUrl: who === "guest" ? null : LINK_URL,
     channel_key: CHANNEL_KEY,
+    removal: NO_REMOVAL,
     lang: textLang,
   };
 }
@@ -1241,6 +1247,169 @@ const CHAT_STATES: ChatState[] = [
     preview: { chat: { messages: fewChat, draft: "haha na bank Ola", emojiOpen: true } },
   },
 ];
+
+// S-31 (removal-vote): a vote to remove a player, as room_lobby gives it (removal: the running vote, the pauses), and
+// every state of the entries, the bar and the line after its end, one screen each (Karol's picks A2, B1, K1, D1, E2,
+// F3 and decision 14 of 2026-12-07, context/changes/removal-vote/change.md). Five players, so a vote needs 3 "Za"
+// (more than half of the four others); the guest's screens are Bartek's, the target's Kuba's.
+function withRemoval(view: RoomView, vote: RemovalVote | null, paused: RemovalPause[] = []): RoomView {
+  return { ...view, removal: { vote, paused } };
+}
+function overKuba(votesFor: number, meFor = false): RemovalVote {
+  return { nick: "Kuba", votes_for: votesFor, needed: 3, me_for: meFor };
+}
+// After a vote over Kuba ended without a removal at question 1: no new one over him until question 3 (decision 11).
+const kubaPaused: RemovalPause[] = [{ nick: "Kuba", free_from: 3 }];
+const withoutKuba = roundPlayers.filter(({ nick }) => nick !== "Kuba");
+const guestLobby = lobby("guest", "Bartek", roundPlayers);
+const guestVoted = voting("guest", "Bartek", roundPlayers, ["Ola", "Bartek", "Zosia"]);
+const guestReveal = revealed("guest", "Bartek", roundPlayers, fiveResults, 1);
+const OWN_VOTE = { myVote: { target: "Kasia 🎉" } };
+
+const REMOVAL_STATES: ProposalState[] = [
+  {
+    id: "removal-lobby-entries",
+    label: "218. Gość bez roli w poczekalni: ikona głosowania przy każdym gościu · hover · focus-visible",
+    initial: guestLobby,
+  },
+  {
+    id: "removal-entry-confirm",
+    label: "219. Gość: „Otworzyć głosowanie nad usunięciem: Kasia 🎉?” (wiersz się zawija) · hover · focus-visible",
+    initial: guestLobby,
+    preview: { removalEntry: { nick: "Kasia 🎉", confirming: true } },
+  },
+  {
+    id: "removal-entry-sending",
+    label: "220. Gość: otwieranie głosowania w drodze",
+    initial: guestLobby,
+    preview: { removalEntry: { nick: "Kasia 🎉", confirming: true, sending: true } },
+  },
+  {
+    id: "removal-lobby-for",
+    label: "221. Poczekalnia: pasek nad Kubą, mój „Za” oddany („Cofnij”), 1 z 3 · hover · focus-visible",
+    initial: withRemoval(guestLobby, overKuba(1, true)),
+  },
+  {
+    id: "removal-lobby-none",
+    label: "222. Poczekalnia: pasek, gracz bez głosu „Za” (Zosia), 2 z 3 · hover · focus-visible",
+    initial: withRemoval(lobby("guest", "Zosia", roundPlayers), overKuba(2)),
+  },
+  {
+    id: "removal-lobby-target",
+    label: "223. Poczekalnia: ekran usuwanego (Kuba), pasek bez przycisku",
+    initial: withRemoval(lobby("guest", "Kuba", roundPlayers), overKuba(2)),
+  },
+  {
+    id: "removal-vote-before",
+    label:
+      "224. Głosowanie przed głosem: pasek z „Za”, na końcu „Głosowanie nad usunięciem gracza…” · hover · focus-visible",
+    initial: withRemoval(voteGuest, overKuba(1)),
+  },
+  {
+    id: "removal-vote-before-open",
+    label: "225. Głosowanie przed głosem: karta graczy rozwinięta · hover · focus-visible",
+    initial: voteGuest,
+    preview: { removalPicker: true },
+  },
+  {
+    id: "removal-vote-after",
+    label: "226. Głosowanie po głosie: ikony w kafelkach „Gracze”, pasek 2 z 3 · hover · focus-visible",
+    initial: withRemoval(guestVoted, overKuba(2)),
+    preview: OWN_VOTE,
+  },
+  {
+    id: "removal-vote-after-confirm",
+    label: "227. Głosowanie po głosie: pytanie w kafelku Zosi, rozciągniętym na obie kolumny",
+    initial: guestVoted,
+    preview: { ...OWN_VOTE, removalEntry: { nick: "Zosia", confirming: true } },
+  },
+  {
+    id: "removal-vote-after-list",
+    label: "228. Głosowanie po głosie w widoku „Lista”: ikony w wierszach",
+    initial: withRemoval(guestVoted, overKuba(2)),
+    preview: { ...OWN_VOTE, voteLayout: "list" },
+  },
+  {
+    id: "removal-reveal",
+    label: "229. Odsłona: pasek z „Za” nad widokiem, „Głosowanie nad usunięciem gracza…” na końcu",
+    initial: withRemoval(guestReveal, overKuba(1)),
+  },
+  {
+    id: "removal-reveal-host",
+    label: "230. Host na odsłonie: pasek z „Za”, bez wejść do głosowania (decyzja 14)",
+    initial: withRemoval(revealHost, overKuba(1)),
+  },
+  {
+    id: "removal-cohost",
+    label: "231. Współhost po głosie: „Usuń” zostaje, bez wejść do głosowania, pasek z „Cofnij”",
+    initial: withRemoval(voting("cohost", "Bartek", cohostRound, ["Ola", "Bartek", "Zosia"]), overKuba(2, true)),
+    preview: OWN_VOTE,
+  },
+  {
+    id: "removal-skipped",
+    label: "232. Pominięte ostatnie pytanie: karta graczy rozwinięta",
+    initial: skipped("guest", "Bartek", roundPlayers),
+    preview: { removalPicker: true },
+  },
+  {
+    id: "removal-paused",
+    label: "233. Odmowa: Kuba na przerwie (removal_paused) pod jego wierszem w karcie graczy",
+    initial: withRemoval(guestReveal, null, kubaPaused),
+    preview: { removalPicker: true, removalEntry: { nick: "Kuba", error: roomErrorMessage("removal_paused", t) } },
+  },
+  {
+    id: "removal-busy",
+    label: "234. Odmowa: trwa głosowanie nad Kubą (removal_busy) pod kafelkiem Zosi",
+    initial: withRemoval(guestVoted, overKuba(1)),
+    preview: { ...OWN_VOTE, removalEntry: { nick: "Zosia", error: roomErrorMessage("removal_busy", t) } },
+  },
+  {
+    id: "removal-bar-sending",
+    label: "235. Pasek: „Za” w drodze",
+    initial: withRemoval(guestReveal, overKuba(1)),
+    preview: { removalBar: { sending: true } },
+  },
+  {
+    id: "removal-bar-refused",
+    label: "236. Pasek: „Cofnij” odrzucone (removal_not_for) pod paskiem",
+    initial: withRemoval(guestReveal, overKuba(2, true)),
+    preview: { removalBar: { error: roomErrorMessage("removal_not_for", t) } },
+  },
+  {
+    id: "removal-bar-many",
+    label: "237. Pasek przy 20 graczach: 10 kółek, 7 „Za”, nick 20 znaków",
+    initial: withRemoval(lobby("guest", "Kasia 🎉", twentyPlayers), {
+      nick: "Bartłomiej Kowalczyk",
+      votes_for: 7,
+      needed: 10,
+      me_for: false,
+    }),
+  },
+  {
+    id: "removal-notice-gone",
+    label: "238. Koniec: „Kuba nie jest już w pokoju.” (głosowanie po głosie)",
+    initial: voting("guest", "Bartek", withoutKuba, ["Ola", "Bartek", "Zosia"]),
+    preview: { ...OWN_VOTE, removalNotice: { kind: "gone", nick: "Kuba" } },
+  },
+  {
+    id: "removal-notice-stays",
+    label: "239. Koniec: „…: Kuba zostaje.” (Kuba na przerwie)",
+    initial: withRemoval(guestReveal, null, kubaPaused),
+    preview: { removalNotice: { kind: "stays", nick: "Kuba" } },
+  },
+  {
+    id: "removal-notice-stays-me",
+    label: "240. Koniec na ekranie Kuby: „…: zostajesz.”",
+    initial: withRemoval(revealed("guest", "Kuba", roundPlayers, fiveResults, 1), null, kubaPaused),
+    preview: { removalNotice: { kind: "stays", nick: "Kuba" } },
+  },
+  {
+    id: "removal-notice-and-bar",
+    label: "241. Koniec nad Kubą i nowe głosowanie nad Zosią w jednym odświeżeniu",
+    initial: withRemoval(guestReveal, { nick: "Zosia", votes_for: 1, needed: 3, me_for: false }, kubaPaused),
+    preview: { removalNotice: { kind: "stays", nick: "Kuba" } },
+  },
+];
 ---
 
 {isDev && (
@@ -1885,6 +2054,7 @@ const CHAT_STATES: ChatState[] = [
                 summary: null,
                 linkUrl: LINK_URL,
                 channel_key: CHANNEL_KEY,
+                removal: NO_REMOVAL,
                 lang: textLang,
               }}
               realtime={null}
@@ -1917,6 +2087,7 @@ const CHAT_STATES: ChatState[] = [
                 summary: null,
                 linkUrl: null,
                 channel_key: CHANNEL_KEY,
+                removal: NO_REMOVAL,
                 lang: textLang,
               }}
               realtime={null}
@@ -3721,6 +3892,26 @@ const CHAT_STATES: ChatState[] = [
               client:load
             />
           </section>
+        </div>
+      </div>
+
+      <div class="mt-10 flex flex-col gap-6">
+        <h2 class="border-b pb-2 text-lg font-semibold">Gra: głosowanie nad usunięciem (/r/…)</h2>
+        <div class="grid items-start justify-items-center gap-10 md:grid-cols-2 lg:grid-cols-1">
+          {REMOVAL_STATES.map(({ id, label, initial, preview }) => (
+            <section id={id} class:list={["flex w-full flex-col gap-3", ROOM_FRAME]}>
+              <h2 class="text-muted-foreground text-sm font-medium">{label}</h2>
+              <RoomScreen
+                roomId={ROOM_ID}
+                initial={initial}
+                realtime={null}
+                gifSearchKey={null}
+                preview={{ idPrefix: id, ...preview }}
+                lang={lang}
+                client:load
+              />
+            </section>
+          ))}
         </div>
       </div>
 

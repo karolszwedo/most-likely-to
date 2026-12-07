@@ -252,6 +252,31 @@ import { isRecord } from "./rooms";
 //   request to come back moves a place, so it is never refused for a full room.
 // create_room: invalid_categories also for a list longer than the base's categories, a list of 18+ ones longer than
 //   the picked ones, or a name twice in either; too_many_games once the host has 60 rooms created in the last hour.
+//
+// The room's vote to remove a player (S-31, context/changes/removal-vote/plan.md, Faza 1), from
+// supabase/migrations/*_removal_vote.sql.
+// vote_to_remove(p_room_id uuid, p_nick text, p_player_token text default null): anon and authenticated, every
+//   player's, the host by its session (no token) or a guest by its player token, in the lobby and while the game is in
+//   play. "Za" in the vote to remove the guest with that nick (as compared), a co-host included, never the host: with
+//   no vote running it opens one, and opening is the caller's "Za". The guest is removed, as by remove_player (new link
+//   code and channel key, a round waiting for them stops waiting), once the "Za" reach floor((players - 1) / 2) + 1.
+//   { ok: true } and nothing else, whether or not anyone was removed, or { ok: false, reason } with reason, in this
+//   order, in room_unknown (no token, another room's token, a removed player's), room_closed, player_unknown (a nick of
+//   no guest of the room: the host's own, one in no room, one over 100 characters, one removed already), removal_self
+//   (the caller's own nick), removal_busy (a vote over another guest runs), removal_paused (no vote runs and the
+//   guest's pause lasts), removal_already_for. A malformed token raises 22023.
+// withdraw_removal_vote(p_room_id uuid, p_nick text, p_player_token text default null): anon and authenticated, every
+//   player's. "Cofnij": the caller's "Za" in the vote over that nick goes; the last one ends the vote with a pause.
+//   { ok: true } and nothing else, or { ok: false, reason } with reason in room_unknown, room_closed, removal_not_for
+//   (no vote over that nick, or no "Za" of the caller in it). A malformed token raises 22023.
+// The threshold is read anew whenever the list of players shrinks (remove_player too): it may fall to the "Za"
+//   gathered, and the guest goes in the same move. A vote opened at round N (0 in the lobby) lapses when round N + 2
+//   opens; a vote that ends without a removal (a lapse, the last "Cofnij", a leader removing its last voter) gives its
+//   guest a pause until round number + 2, number the latest round when it ended. end_game, "Nowa gra" and the sweep
+//   drop the vote and every pause, with no pause.
+// room_lobby: removal, every player's in every status, the target's included: exactly { vote, paused }. vote: null, or
+//   exactly { nick, votes_for, needed, me_for }, with me_for true only for a player whose "Za" is in it; paused: the
+//   guests whose pause lasts past the latest round, each exactly { nick, free_from }, in seat order.
 
 // Real question ids from the base, in the first of the seed categories (SEED_CATEGORIES in rooms.ts) and not 18+:
 // `satisfies` makes the build fail if an id ever leaves the base. Since S-17 the database checks itself that each id is
@@ -285,6 +310,9 @@ export const EVENING_QUESTION_IDS = [
 // question_count: the number of the game's questions, every player's and the same for each (game-length); a count of
 // questions, tied to no vote and to no question's text. channel_key: the room's channel key, the topic of its emotes,
 // every player's and the same for each (players-only-live-channel); a code of the room, tied to no vote and to no one.
+// removal: the room's vote to remove a player and its pauses, every player's and the same for each but me_for (S-31):
+// the target's nick, a count of "Za" and the threshold, never who gave them; me_for says only whether the screen's own
+// player gave one, for its "Cofnij" (tests/db/removal-vote.test.ts checks who sees what).
 export const LOBBY_KEYS = [
   "channel_key",
   "game_totals",
@@ -296,6 +324,7 @@ export const LOBBY_KEYS = [
   "proposals",
   "question_count",
   "question_list",
+  "removal",
   "requests",
   "returning",
   "role",
@@ -604,6 +633,23 @@ export function setPlayerColor(
 // p_player_token at all), a co-host with its player token; any other token only in the probes of the refusals.
 export function removePlayer(client: TestClient, roomId: string, nick: string, playerToken?: string): Promise<Answer> {
   return call(client, "remove_player", { p_room_id: roomId, p_nick: nick, ...tokenArg(playerToken) });
+}
+
+// "Za" in the vote to remove a player (S-31), opening the vote when none runs: the host by its session (no token, so
+// the call carries no p_player_token at all), a guest with its player token; any other token only in the probes of the
+// refusals. nick: the target's nick on the caller's screen.
+export function voteToRemove(client: TestClient, roomId: string, nick: string, playerToken?: string): Promise<Answer> {
+  return call(client, "vote_to_remove", { p_room_id: roomId, p_nick: nick, ...tokenArg(playerToken) });
+}
+
+// "Cofnij" (S-31), with the arguments of voteToRemove.
+export function withdrawRemovalVote(
+  client: TestClient,
+  roomId: string,
+  nick: string,
+  playerToken?: string,
+): Promise<Answer> {
+  return call(client, "withdraw_removal_vote", { p_room_id: roomId, p_nick: nick, ...tokenArg(playerToken) });
 }
 
 // A player's proposal (S-10): the host by its session (no token, so the call carries no p_player_token at all), a guest

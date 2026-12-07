@@ -5,7 +5,8 @@ import type { ActionResult, RoomFailure } from "@/lib/rooms/server";
 
 // What the JSON routes of the room screen share: the game's actions (start, vote, reveal, react, next, "Jeszcze 5
 // pytań": more, skip, end, the leader's "Wpuść" and "Odrzuć": admit, reject, the host's role button: cohost, a
-// leader's "Usuń" of a player: remove, and the host's moves on the game's question list: question-list, question-draw,
+// leader's "Usuń" of a player: remove, a player's "Za" and "Cofnij" in a vote to remove a player: removal-vote,
+// removal-withdraw, and the host's moves on the game's question list: question-list, question-draw,
 // question-remove, question-edit, question-add; a player's emote, a player's message on the chat: chat, a player's
 // own colour: color, a player's proposal of a question and a leader's answer to it: propose, proposal-approve,
 // proposal-reject, and the host's deletion of an ended game: delete, S-13; src/pages/api/rooms/[id]/*.ts), the
@@ -176,8 +177,9 @@ export function bodyProposalNumber(body: unknown): number | undefined {
 
 // The latecomer's nick from the body of the leader's "Wpuść" or "Odrzuć" ({nick}), as it stands on the leader's list of
 // requests, or the guest's nick from the body of the host's role button ({nick, cohost}) or of a leader's "Usuń"
-// ({nick}), as it stands on the list of players: a text (the database compares it by the nick rule). undefined when the
-// body has no nick, is not an object, or holds something else than a text. Never logged.
+// ({nick}), as it stands on the list of players, or the target's nick from the body of a player's "Za" or "Cofnij" in a
+// vote to remove a player ({nick}): a text (the database compares it by the nick rule). undefined when the body has no
+// nick, is not an object, or holds something else than a text. Never logged.
 export function bodyNick(body: unknown): string | undefined {
   if (typeof body !== "object" || body === null || Array.isArray(body) || !Object.hasOwn(body, "nick")) {
     return undefined;

@@ -30,8 +30,9 @@ import { questionPool } from "@/lib/rounds/draw";
 // context/archive/2026-11-07-game-length/plan.md, Faza 1 #4 and Faza 2 #1-#2: question_count and the view's
 // moreQuestions; context/archive/2026-11-14-players-only-live-channel/plan.md, Faza 1 #1 and Faza 2 #2: channel_key in
 // the state and the view; context/changes/english-version/plan.md, Faza 3 #2 and Faza 4 #2 and #4: the language of
-// every question's sentence in the view, and no game's language anywhere; tests/db/support/rounds.ts, the exact key
-// sets), never from the parser.
+// every question's sentence in the view, and no game's language anywhere; context/changes/removal-vote/plan.md, Faza 1
+// #1 and Faza 2 #4: removal in the state and the view; tests/db/support/rounds.ts, the exact key sets), never from the
+// parser.
 
 // S-09: the room's link code as create_room makes it (22 base64url characters), and the players' link the Worker makes
 // of it on the page's origin, both written out by hand.
@@ -67,6 +68,16 @@ const LEADER_DRAW = {
 // S-10: a player's own counts before their first proposal: all 3 left, none waiting.
 const OWN_PROPOSALS = { left: 3, waiting: 0 };
 
+// removal-vote: no vote to remove a player and nobody on a pause, as in every room until a player opens a vote, and in
+// every closed room.
+const NO_REMOVAL = { vote: null, paused: [] };
+// A vote over Bartek in a room of 3 players: 2 "Za" remove him, more than half of the other 2. Kuba opened it, so his
+// screen says he gave "Za" (me_for), and no other screen does: the same count for everyone, never who.
+const VOTE_OVER_BARTEK = { nick: "Bartek", votes_for: 1, needed: 2, me_for: true };
+const VOTE_SEEN_BY_OTHERS = { ...VOTE_OVER_BARTEK, me_for: false };
+// A vote over Kuba ended without a removal at question 1, so no vote over him opens before question 3 (decision 11).
+const KUBA_PAUSED = { nick: "Kuba", free_from: 3 };
+
 // requests: the latecomers waiting, for a leader only; anyone else always gets []. proposals: the proposals waiting,
 // for a leader only; anyone else always gets []. own_proposals: the player's own counts, for every player, in every
 // status. question_count: the number of the game's questions, for every player in every status; 15 with no list
@@ -86,6 +97,7 @@ const LOBBY = {
   own_proposals: OWN_PROPOSALS,
   question_count: 15,
   channel_key: CHANNEL_KEY,
+  removal: NO_REMOVAL,
   question_list: null,
   game_totals: null,
   leader_draw: LEADER_DRAW,
@@ -103,6 +115,7 @@ const CLOSED = {
   own_proposals: OWN_PROPOSALS,
   question_count: 15,
   channel_key: CHANNEL_KEY,
+  removal: NO_REMOVAL,
   question_list: null,
   game_totals: null,
   leader_draw: null,
@@ -131,6 +144,7 @@ const VOTING = {
   own_proposals: OWN_PROPOSALS,
   question_count: 15,
   channel_key: CHANNEL_KEY,
+  removal: NO_REMOVAL,
   question_list: null,
   game_totals: null,
   leader_draw: null,
@@ -151,6 +165,7 @@ const HOST_WITH_REQUESTS = {
   own_proposals: OWN_PROPOSALS,
   question_count: 15,
   channel_key: CHANNEL_KEY,
+  removal: NO_REMOVAL,
   question_list: null,
   game_totals: null,
   leader_draw: LEADER_DRAW,
@@ -176,6 +191,7 @@ const COHOST = {
   own_proposals: OWN_PROPOSALS,
   question_count: 15,
   channel_key: CHANNEL_KEY,
+  removal: NO_REMOVAL,
   question_list: null,
   game_totals: null,
   leader_draw: LEADER_DRAW,
@@ -208,6 +224,7 @@ const REVEALED = {
   own_proposals: OWN_PROPOSALS,
   question_count: 15,
   channel_key: CHANNEL_KEY,
+  removal: NO_REMOVAL,
   question_list: null,
   game_totals: null,
   leader_draw: LEADER_DRAW,
@@ -228,6 +245,7 @@ const SKIPPED = {
   own_proposals: OWN_PROPOSALS,
   question_count: 15,
   channel_key: CHANNEL_KEY,
+  removal: NO_REMOVAL,
   question_list: null,
   game_totals: null,
   leader_draw: null,
@@ -396,6 +414,7 @@ describe("parseLobbyState", () => {
     "own_proposals",
     "question_count",
     "channel_key",
+    "removal",
     "question_list",
     "game_totals",
     "leader_draw",
@@ -435,6 +454,90 @@ describe("parseLobbyState", () => {
     const state = { ...VOTING, channel_key: "AZaz09_-AZaz09_-AZaz09" };
 
     expect(parseLobbyState(state)).toEqual({ ok: true, value: state });
+  });
+
+  // removal-vote: the vote to remove a player and the pauses go to every player in every status, the target too, a
+  // co-host included; only the screen of a player who gave "Za" says so.
+  it.each([
+    {
+      why: "the host's lobby with a vote over a guest",
+      state: { ...LOBBY, removal: { vote: VOTE_SEEN_BY_OTHERS, paused: [] } },
+    },
+    {
+      why: "the round of the guest who opened the vote",
+      state: { ...VOTING, removal: { vote: VOTE_OVER_BARTEK, paused: [] } },
+    },
+    {
+      why: "the round of the vote's target",
+      state: { ...VOTING, me: "Bartek", removal: { vote: VOTE_SEEN_BY_OTHERS, paused: [] } },
+    },
+    {
+      why: "a revealed round with a guest on a pause",
+      state: { ...REVEALED, removal: { vote: null, paused: [KUBA_PAUSED] } },
+    },
+    {
+      why: "a co-host's round with a vote over him and another guest on a pause",
+      state: { ...COHOST, removal: { vote: VOTE_SEEN_BY_OTHERS, paused: [KUBA_PAUSED] } },
+    },
+    {
+      why: "a skipped round with two guests on a pause, in seat order",
+      state: { ...SKIPPED, removal: { vote: null, paused: [{ nick: "Bartek", free_from: 6 }, KUBA_PAUSED] } },
+    },
+  ])("accepts $why as it came", ({ state }) => {
+    expect(parseLobbyState(state)).toEqual({ ok: true, value: state });
+  });
+
+  // Likewise a database without the vote to remove a player (before *_removal_vote.sql), in every status and for every
+  // player: not read as a room with no vote and no pause.
+  it.each([{ state: LOBBY }, { state: VOTING }, { state: COHOST }, { state: SKIPPED }, { state: CLOSED }])(
+    "names removal when a $state.status room's state has none",
+    ({ state }) => {
+      expect(parseLobbyState(without(state, "removal"))).toEqual({ ok: false, field: "removal" });
+    },
+  );
+
+  // Only the contract's shape: a vote of a target on the list of players, a whole count from 0, a threshold from 1 and
+  // a flag; pauses of players on the list, each from a question's number. A nick off the list (Zosia, or Bartek in
+  // another case) would be a vote or a pause no screen can show.
+  it.each([
+    { field: "removal", removal: null },
+    { field: "removal", removal: [] },
+    { field: "removal", removal: "Bartek" },
+    { field: "removal.vote", removal: { paused: [] } },
+    { field: "removal.vote", removal: { vote: "Bartek", paused: [] } },
+    { field: "removal.vote", removal: { vote: [], paused: [] } },
+    { field: "removal.vote.nick", removal: { vote: without(VOTE_OVER_BARTEK, "nick"), paused: [] } },
+    { field: "removal.vote.nick", removal: { vote: { ...VOTE_OVER_BARTEK, nick: 1 }, paused: [] } },
+    { field: "removal.vote.nick", removal: { vote: { ...VOTE_OVER_BARTEK, nick: "Zosia" }, paused: [] } },
+    { field: "removal.vote.nick", removal: { vote: { ...VOTE_OVER_BARTEK, nick: "bartek" }, paused: [] } },
+    { field: "removal.vote.votes_for", removal: { vote: without(VOTE_OVER_BARTEK, "votes_for"), paused: [] } },
+    { field: "removal.vote.votes_for", removal: { vote: { ...VOTE_OVER_BARTEK, votes_for: -1 }, paused: [] } },
+    { field: "removal.vote.votes_for", removal: { vote: { ...VOTE_OVER_BARTEK, votes_for: 1.5 }, paused: [] } },
+    { field: "removal.vote.votes_for", removal: { vote: { ...VOTE_OVER_BARTEK, votes_for: "1" }, paused: [] } },
+    { field: "removal.vote.needed", removal: { vote: without(VOTE_OVER_BARTEK, "needed"), paused: [] } },
+    { field: "removal.vote.needed", removal: { vote: { ...VOTE_OVER_BARTEK, needed: 0 }, paused: [] } },
+    { field: "removal.vote.needed", removal: { vote: { ...VOTE_OVER_BARTEK, needed: -2 }, paused: [] } },
+    { field: "removal.vote.needed", removal: { vote: { ...VOTE_OVER_BARTEK, needed: 2.5 }, paused: [] } },
+    { field: "removal.vote.needed", removal: { vote: { ...VOTE_OVER_BARTEK, needed: "2" }, paused: [] } },
+    { field: "removal.vote.me_for", removal: { vote: without(VOTE_OVER_BARTEK, "me_for"), paused: [] } },
+    { field: "removal.vote.me_for", removal: { vote: { ...VOTE_OVER_BARTEK, me_for: "yes" }, paused: [] } },
+    { field: "removal.vote.me_for", removal: { vote: { ...VOTE_OVER_BARTEK, me_for: null }, paused: [] } },
+    { field: "removal.paused", removal: { vote: null } },
+    { field: "removal.paused", removal: { vote: null, paused: null } },
+    { field: "removal.paused", removal: { vote: null, paused: {} } },
+    { field: "removal.paused", removal: { vote: null, paused: [null] } },
+    // A nick next to its question: a bare nick is not ours.
+    { field: "removal.paused", removal: { vote: null, paused: ["Kuba"] } },
+    { field: "removal.paused.nick", removal: { vote: null, paused: [without(KUBA_PAUSED, "nick")] } },
+    { field: "removal.paused.nick", removal: { vote: null, paused: [{ ...KUBA_PAUSED, nick: 2 }] } },
+    { field: "removal.paused.nick", removal: { vote: null, paused: [{ ...KUBA_PAUSED, nick: "Zosia" }] } },
+    { field: "removal.paused.free_from", removal: { vote: null, paused: [without(KUBA_PAUSED, "free_from")] } },
+    { field: "removal.paused.free_from", removal: { vote: null, paused: [{ ...KUBA_PAUSED, free_from: 0 }] } },
+    { field: "removal.paused.free_from", removal: { vote: null, paused: [{ ...KUBA_PAUSED, free_from: -3 }] } },
+    { field: "removal.paused.free_from", removal: { vote: null, paused: [{ ...KUBA_PAUSED, free_from: 2.5 }] } },
+    { field: "removal.paused.free_from", removal: { vote: null, paused: [{ ...KUBA_PAUSED, free_from: "3" }] } },
+  ])("names $field for a wrong vote to remove a player or pause", ({ field, removal }) => {
+    expect(parseLobbyState({ ...VOTING, removal })).toEqual({ ok: false, field });
   });
 
   // S-09: likewise a database without the room's link code in the state (before *_remove_player.sql): not read as "no
@@ -779,6 +882,25 @@ describe("parseLobbyState", () => {
     });
   });
 
+  // Anonymity (removal-vote, FR-032): of the vote to remove a player only its target, count, threshold and the screen's
+  // own me_for reach the Worker, and of a pause only its nick and question, even if the database sent more (who gave
+  // "Za", who opened the vote, the round it opened at, a player's id).
+  it("passes on nothing of a vote to remove a player outside the contract", () => {
+    const leaky = {
+      ...VOTING,
+      removal: {
+        vote: { ...VOTE_OVER_BARTEK, backers: ["Kuba"], opened_by: "Kuba", opened_round: 1 },
+        paused: [{ ...KUBA_PAUSED, player_id: "planted" }],
+        backers: ["Kuba"],
+      },
+    };
+
+    expect(parseLobbyState(leaky)).toEqual({
+      ok: true,
+      value: { ...VOTING, removal: { vote: VOTE_OVER_BARTEK, paused: [KUBA_PAUSED] } },
+    });
+  });
+
   // Anonymity (test-plan #1): of the sums, only the number of reveals and a count per nick reach the Worker, even if
   // the database sent more (who voted for whom, a round's own counts, a player's id).
   it("passes on nothing of the sums outside the contract", () => {
@@ -1072,6 +1194,39 @@ describe("parseRoomView", () => {
     expect(parseRoomView(leaky)).toEqual({ ok: true, value: view({ ...LOBBY, proposals: [PROPOSAL] }) });
   });
 
+  // removal-vote: every player's screen gets the vote to remove a player and the pauses, the target's too.
+  it.each([
+    {
+      why: "the host's lobby with a vote over a guest and another guest on a pause",
+      state: view({ ...LOBBY, removal: { vote: VOTE_SEEN_BY_OTHERS, paused: [KUBA_PAUSED] } }),
+    },
+    {
+      why: "the round of the guest who opened the vote",
+      state: view(
+        withRound(
+          { ...VOTING, removal: { vote: VOTE_OVER_BARTEK, paused: [] } },
+          { ...VOTING_ROUND, question: QUESTION, questionLang: "pl" },
+        ),
+      ),
+    },
+  ])("accepts $why as it came", ({ state }) => {
+    expect(parseRoomView(state)).toEqual({ ok: true, value: state });
+  });
+
+  // A Worker on a database before *_removal_vote.sql sends none: the screen is not told that no vote runs.
+  it.each([
+    { field: "removal", why: "missing from the host's lobby", state: without(view(LOBBY), "removal") },
+    { field: "removal", why: "missing from a closed room", state: without(view(CLOSED), "removal") },
+    { field: "removal", why: "null", state: { ...view(LOBBY), removal: null } },
+    {
+      field: "removal.vote.nick",
+      why: "a vote over a nick off the list of players",
+      state: view({ ...LOBBY, removal: { vote: { ...VOTE_SEEN_BY_OTHERS, nick: "Zosia" }, paused: [] } }),
+    },
+  ])("names $field when it is $why", ({ field, state }) => {
+    expect(parseRoomView(state)).toEqual({ ok: false, field });
+  });
+
   // A Worker deployed before S-07 sends no leader: the screen is not told that nobody leads.
   it.each([
     { why: "missing", state: without(view(LOBBY), "leader") },
@@ -1308,7 +1463,8 @@ describe("parseRoomView", () => {
 // (context/archive/2026-11-14-players-only-live-channel/plan.md, Faza 2 #2): channel_key goes on to every player as the
 // database gave it, since the screen listens to the emotes with it. english-version
 // (context/changes/english-version/plan.md, Faza 4 #2): the game has no language, so the view has no key of one, even
-// from a state that carried it. Written by hand from the plans, never from roomView.
+// from a state that carried it. removal-vote (context/changes/removal-vote/plan.md, Faza 2 #4): removal goes on to every
+// player as the database gave it, the target's screen included. Written by hand from the plans, never from roomView.
 const ROOM_ID = "3f2b8c1e-7a4d-4e9b-9c2a-5d6e7f8a9b0c";
 const VIEW_KEYS = [
   "status",
@@ -1322,6 +1478,7 @@ const VIEW_KEYS = [
   "own_proposals",
   "question_count",
   "channel_key",
+  "removal",
   "leader",
   "questionsLeft",
   "moreQuestions",
@@ -1467,6 +1624,20 @@ describe("roomView", () => {
 
     expect(shown.proposals).toEqual(state.proposals);
     expect(shown.own_proposals).toEqual(state.own_proposals);
+  });
+
+  // removal-vote: room_lobby gives every player the vote and the pauses, and only this screen's own me_for; the view
+  // does not change them, the target's included.
+  it.each([
+    { why: "the guest who opened the vote", state: { ...VOTING, removal: { vote: VOTE_OVER_BARTEK, paused: [] } } },
+    {
+      why: "the vote's target",
+      state: { ...VOTING, me: "Bartek", removal: { vote: VOTE_SEEN_BY_OTHERS, paused: [] } },
+    },
+    { why: "the host with a guest on a pause", state: { ...REVEALED, removal: { vote: null, paused: [KUBA_PAUSED] } } },
+    { why: "a guest in a closed room", state: CLOSED },
+  ])("passes removal on to $why", ({ state }) => {
+    expect(roomView(lobbyState(state), ROOM_ID, null, ORIGIN, "pl").removal).toEqual(state.removal);
   });
 
   // english-version (plan's "Język treści pytania"; decisions 8 and 9 of context/changes/english-version/plan.md): a

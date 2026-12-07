@@ -17,7 +17,10 @@ import type { Messages } from "@/lib/i18n";
 // own games while the room is in the lobby or the game in play (S-13). room_full: "Wpuść" of a latecomer once the room
 // has 50 players (security-hardening); also join_room's and request_join's. tests/unit/room-errors.test.ts checks this
 // list against the plans. game_started is also join_room's: a game in play takes a latecomer only through a request to
-// the host (S-08).
+// the host (S-08). removal_self, removal_busy, removal_paused, removal_already_for and removal_not_for: a player's "Za"
+// and "Cofnij" in a vote to remove a player (S-31): "Za" over the player's own nick, over another player while a vote
+// over someone else runs, over a player on a pause, a second "Za" in the same vote, and "Cofnij" with no "Za" to take
+// back; player_unknown is also "Za"'s, for a nick no guest of the room has.
 export const ROUND_REFUSALS = [
   "game_started",
   "not_enough_players",
@@ -46,6 +49,11 @@ export const ROUND_REFUSALS = [
   "game_not_started",
   "game_not_ended",
   "room_full",
+  "removal_self",
+  "removal_busy",
+  "removal_paused",
+  "removal_already_for",
+  "removal_not_for",
 ] as const;
 
 export type RoundRefusal = (typeof ROUND_REFUSALS)[number];

@@ -4,7 +4,8 @@ import { roomErrorMessage } from "@/lib/rooms/errors";
 
 // The game's actions from the room screen (src/pages/api/rooms/[id]/start.ts, vote.ts, reveal.ts, react.ts, next.ts,
 // more.ts, skip.ts, end.ts, admit.ts, reject.ts, cohost.ts, color.ts, remove.ts, question-list.ts, question-draw.ts,
-// question-remove.ts, question-edit.ts, question-add.ts, propose.ts, proposal-approve.ts, proposal-reject.ts): JSON
+// question-remove.ts, question-edit.ts, question-add.ts, propose.ts, proposal-approve.ts, proposal-reject.ts,
+// removal-vote.ts, removal-withdraw.ts): JSON
 // from the app's own page (the routes check Content-Type and Origin), answered {ok: true} or {error: code}. A vote,
 // "Odsłoń wynik", a thumb on the reveal (react, {reaction}), "Następne pytanie", "Jeszcze 5 pytań" (more, game-length)
 // and "Pomiń pytanie" carry the number of the question on the screen ({round}), so none of them lands in a question the
@@ -12,8 +13,10 @@ import { roomErrorMessage } from "@/lib/rooms/errors";
 // "Odrzuć" (reject) carry the latecomer's nick from the list of requests ({nick}). The host's switch of the co-host
 // role (cohost) carries the guest's nick and the role asked for ({nick, cohost}). A leader's "Usuń" of a player
 // (remove, S-09) carries the guest's nick from the list of players ({nick}); like the switch, a move on the list of
-// players. A player's pick of their own colour (color, S-18) carries the colour's number ({color}). The host's moves on
-// the game's question list in the lobby:
+// players. So do a player's "Za" in a vote to remove a player (removal-vote, S-31) and its "Cofnij" (removal-withdraw),
+// with the target's nick ({nick}), only in the body: never in the URL, a log line or storage on the device. A player's
+// pick of their own colour (color, S-18) carries the colour's number ({color}). The host's moves on the game's question
+// list in the lobby:
 // "Przejrzyj pytania" (question-list) and "Dolosuj pytanie" (question-draw) with {}, "Usuń" (question-remove) with the
 // entry's {position}, "Popraw" (question-edit) with {position, text} and "Dodaj własne" (question-add) with {text}. A
 // player's proposal of a question (propose, S-10) carries the text as typed ({text}), and a leader's "Zatwierdź"
@@ -43,6 +46,8 @@ export type RoomAction =
   | "cohost"
   | "color"
   | "remove"
+  | "removal-vote"
+  | "removal-withdraw"
   | "question-list"
   | "question-draw"
   | "question-remove"

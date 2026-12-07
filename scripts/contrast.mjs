@@ -73,8 +73,22 @@ const PAIRS = [
   ["input", "voted", UI],
   ["ring/50", "voted", UI],
   ["primary-text", "voted", TEXT],
-  // The ✓ of the chosen option in "Kafelki" (TICK_MARK: text-background) on its light Blurple circle.
+  // The ✓ of the chosen option in "Kafelki" (TICK_MARK: text-background) on its light Blurple circle; the same ✓ on a
+  // circle of the bar of a vote to remove a player (VOTE_CIRCLE_FOR, VOTE_CIRCLE_TICK in surfaces.ts), whose empty
+  // ring and filled circle on the bar's card are the rows input / card and primary-text / card above.
   ["background", "primary-text", UI],
+  // A vote to remove a player (S-31). The entry by a nick (RemovalVoteButton: an outline button, dark:bg-input/30, with
+  // the icon in text-muted-foreground) on a row of "Gracze" (TILE: card), a tile of a player who has voted (voted) and
+  // a row of the card of players (TILE_ON_CARD: muted). An icon with no words, a graphic (WCAG 1.4.11), so the UI
+  // threshold where the text one is not met (4.18 and 4.01 today); on the card it holds the text one too. Asking, the
+  // destructive question's white label on those (the card's row is above); and "Cofnij" on the bar's card (foreground
+  // on the outline button).
+  ["muted-foreground", ["card", "input/30"], TEXT],
+  ["muted-foreground", ["voted", "input/30"], UI],
+  ["muted-foreground", ["muted", "input/30"], UI],
+  ["primary-foreground", ["voted", "destructive/60"], TEXT],
+  ["primary-foreground", ["muted", "destructive/60"], TEXT],
+  ["foreground", ["card", "input/30"], TEXT],
   // The players' colours: the pie's slices, the dots and the emotes' outlines (src/components/room/chart-colors.ts).
   ...PLAYERS.map((name) => [name, "card", UI]),
   ...PLAYERS.map((name) => [name, "background", UI]),

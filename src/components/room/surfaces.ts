@@ -60,6 +60,17 @@ export const TICK_RADIO =
 export const TICK_MARK =
   "pointer-events-none invisible col-start-1 row-start-1 size-3.5 text-background peer-checked:visible";
 
+// The circles of the bar of a vote to remove a player (removal-vote, Karol's own variant K1 of 2026-12-07): one circle
+// per "Za" needed, a ✓ for each one given, filled from the left, never a nick or a player's own place (the hard rule of
+// anonymity, AGENTS.md). They look like the radio of "Kafelki" above: an empty ring (border-input on the bar's card)
+// and, given, a ✓ on a light Blurple circle (background on primary-text); many of them wrap onto the next lines.
+// VOTE_CIRCLE_FOR goes next to VOTE_CIRCLE through cn(), which keeps its border colour. input on card, primary-text on
+// card and background on primary-text are pairs of scripts/contrast.mjs.
+export const VOTE_CIRCLES = "flex flex-wrap gap-1.5";
+export const VOTE_CIRCLE = "grid size-5 shrink-0 place-items-center rounded-full border-2 border-input";
+export const VOTE_CIRCLE_FOR = "border-primary-text bg-primary-text";
+export const VOTE_CIRCLE_TICK = "size-3.5 text-background";
+
 // The reveal's result table: one card with the game's shadow and no line between the rows. overflow-hidden keeps the
 // header's background and the bars in "Paski" inside its corners; the card's own shadow is drawn outside, never cut.
 export const TABLE_FRAME = "bg-card rounded-lg shadow-card overflow-hidden";

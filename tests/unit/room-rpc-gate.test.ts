@@ -33,6 +33,8 @@ import {
   setPlayerColor,
   skipRound,
   startGame,
+  voteToRemove,
+  withdrawRemovalVote,
 } from "@/lib/rooms/server";
 
 // The Worker reaches the database only through these RPCs (src/lib/rooms/server.ts), and the function's name and its
@@ -76,7 +78,7 @@ const SQL_SIGNATURES: Record<string, { name: string; hasDefault: boolean }[]> = 
     { name: "p_room_id", hasDefault: false },
     { name: "p_player_token", hasDefault: false },
   ],
-  // supabase/migrations/20261114101656_players_channel_key.sql:202
+  // supabase/migrations/20261204105451_removal_vote.sql:734
   room_lobby: [
     { name: "p_room_id", hasDefault: false },
     { name: "p_player_token", hasDefault: true },
@@ -158,8 +160,20 @@ const SQL_SIGNATURES: Record<string, { name: string; hasDefault: boolean }[]> = 
     { name: "p_color", hasDefault: false },
     { name: "p_player_token", hasDefault: true },
   ],
-  // supabase/migrations/20261114101656_players_channel_key.sql:63
+  // supabase/migrations/20261204105451_removal_vote.sql:263
   remove_player: [
+    { name: "p_room_id", hasDefault: false },
+    { name: "p_nick", hasDefault: false },
+    { name: "p_player_token", hasDefault: true },
+  ],
+  // supabase/migrations/20261204105451_removal_vote.sql:331
+  vote_to_remove: [
+    { name: "p_room_id", hasDefault: false },
+    { name: "p_nick", hasDefault: false },
+    { name: "p_player_token", hasDefault: true },
+  ],
+  // supabase/migrations/20261204105451_removal_vote.sql:444-448
+  withdraw_removal_vote: [
     { name: "p_room_id", hasDefault: false },
     { name: "p_nick", hasDefault: false },
     { name: "p_player_token", hasDefault: true },
@@ -491,6 +505,32 @@ const CASES: {
     action: "Usuń gracza (współhost, token gościa)",
     fn: "remove_player",
     call: (supabase) => removePlayer(supabase, ROOM_ID, NICK, PLAYER_TOKEN),
+    expected: { p_room_id: ROOM_ID, p_nick: NICK, p_player_token: PLAYER_TOKEN },
+  },
+  // S-31: every player's "Za" and "Cofnij" in a vote to remove a player, the host by the session, a guest by the
+  // room's cookie alone (context/changes/removal-vote/plan.md, Faza 2 #3 and #6).
+  {
+    action: "Głosuj »Za« usunięciem (host, bez tokenu gościa)",
+    fn: "vote_to_remove",
+    call: (supabase) => voteToRemove(supabase, ROOM_ID, NICK, null),
+    expected: { p_room_id: ROOM_ID, p_nick: NICK, p_player_token: null },
+  },
+  {
+    action: "Głosuj »Za« usunięciem (gość, token gościa)",
+    fn: "vote_to_remove",
+    call: (supabase) => voteToRemove(supabase, ROOM_ID, NICK, PLAYER_TOKEN),
+    expected: { p_room_id: ROOM_ID, p_nick: NICK, p_player_token: PLAYER_TOKEN },
+  },
+  {
+    action: "Cofnij »Za« (host, bez tokenu gościa)",
+    fn: "withdraw_removal_vote",
+    call: (supabase) => withdrawRemovalVote(supabase, ROOM_ID, NICK, null),
+    expected: { p_room_id: ROOM_ID, p_nick: NICK, p_player_token: null },
+  },
+  {
+    action: "Cofnij »Za« (gość, token gościa)",
+    fn: "withdraw_removal_vote",
+    call: (supabase) => withdrawRemovalVote(supabase, ROOM_ID, NICK, PLAYER_TOKEN),
     expected: { p_room_id: ROOM_ID, p_nick: NICK, p_player_token: PLAYER_TOKEN },
   },
   {

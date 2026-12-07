@@ -51,8 +51,10 @@ const HOST_REFUSALS = ["invalid_categories", "open_room_has_guests", "try_again"
 // theirs are used up, proposal_unknown for a leader's answer to a proposal no longer waiting, game_not_started for
 // "Zatwierdź" in the lobby; context/archive/2026-11-10-host-game-history/plan.md, Faza 2 #2: game_not_ended for the
 // host's deletion of a game still open; context/archive/2026-11-16-security-hardening/plan.md, Faza 1 #5: room_full for
-// the leader's "Wpuść" once the room has 50 players, and no invalid_question, which no start answers any more), written
-// out by hand: a code dropped from ROUND_REFUSALS would otherwise drop out of this test too.
+// the leader's "Wpuść" once the room has 50 players, and no invalid_question, which no start answers any more;
+// context/changes/removal-vote/plan.md, Faza 2 #5: removal_self, removal_busy, removal_paused, removal_already_for and
+// removal_not_for for a player's "Za" and "Cofnij" in a vote to remove a player), written out by hand: a code dropped
+// from ROUND_REFUSALS would otherwise drop out of this test too.
 const PLANNED_ROUND_REFUSALS = [
   "game_started",
   "not_enough_players",
@@ -81,6 +83,11 @@ const PLANNED_ROUND_REFUSALS = [
   "game_not_started",
   "game_not_ended",
   "room_full",
+  "removal_self",
+  "removal_busy",
+  "removal_paused",
+  "removal_already_for",
+  "removal_not_for",
 ];
 
 const ALL_REFUSALS = [...new Set([...GUEST_REFUSALS, ...HOST_REFUSALS, ...PLANNED_ROUND_REFUSALS])];

@@ -9,7 +9,12 @@
     "directory": "./dist",
     "not_found_handling": "404-page",
   },
+  // Workers Logs without the record of each request (invocation logs): Cloudflare would keep every request to the game
+  // with the player's IP for 7 days, and the order of a room's first requests follows the players' seats, so the IP
+  // gives the nick, and the line of a vote to remove a player who wanted whom removed (decision 12,
+  // context/changes/removal-vote/change.md). The game's own lines (logEvent), errors and `wrangler tail` stay.
   "observability": {
     "enabled": true,
+    "logs": { "invocation_logs": false },
   },
 }

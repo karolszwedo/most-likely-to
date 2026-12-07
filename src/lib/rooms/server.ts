@@ -36,8 +36,8 @@ import { gameSummary } from "@/lib/rooms/summary";
 // *_first_live_round.sql, *_full_game_evening.sql, *_round_number_required.sql, *_latecomer_admission.sql,
 // *_question_list_review.sql, *_game_summary.sql, *_question_play_data.sql, *_co_host_role.sql,
 // *_player_color_choice.sql, *_remove_player.sql, *_rejoin_after_refresh.sql, *_guest_question_proposals.sql,
-// *_game_length.sql, *_host_game_history.sql and *_game_history_details.sql; failures come back as codes for the URL or
-// the JSON answer (src/lib/rooms/errors.ts).
+// *_game_length.sql, *_host_game_history.sql, *_game_history_details.sql and *_removal_vote.sql; failures come back as
+// codes for the URL or the JSON answer (src/lib/rooms/errors.ts).
 // Logs go only through src/lib/log.ts, never with an RPC's arguments: they hold nicks, player tokens, link codes,
 // a vote's target and the text of a question a host or a player typed.
 
@@ -48,10 +48,11 @@ export interface RoomFailure {
 
 // A game's action (start, vote, reveal, thumb, next, "Jeszcze 5 pytań", skip, end), a latecomer's request to join, the
 // leader's answer to it ("Wpuść", "Odrzuć"), the host's role button (set_cohost), a player's pick of a colour
-// (set_player_color), a leader's removal of a player (remove_player), the host's moves on the game's question list
-// ("Przejrzyj pytania", "Dolosuj pytanie", "Usuń", "Popraw", "Dodaj własne"), a player's proposal of a question and
-// a leader's answer to it (propose_question, approve_proposal, reject_proposal) and the host's deletion of an ended
-// game (delete_game, S-13): the database answers { ok: true } and nothing else, or its refusal.
+// (set_player_color), a leader's removal of a player (remove_player), a player's "Za" and "Cofnij" in a vote to
+// remove a player (vote_to_remove, withdraw_removal_vote), the host's moves on the game's question list ("Przejrzyj
+// pytania", "Dolosuj pytanie", "Usuń", "Popraw", "Dodaj własne"), a player's proposal of a question and a leader's
+// answer to it (propose_question, approve_proposal, reject_proposal) and the host's deletion of an ended game
+// (delete_game, S-13): the database answers { ok: true } and nothing else, or its refusal.
 export type ActionResult = { ok: true } | RoomFailure;
 
 export type CreateRoomResult = { ok: true; roomId: string; closedRoomId: string | null } | RoomFailure;
@@ -357,7 +358,9 @@ function listQuestions(list: GameQuestionList, roomId: string, screen: Lang): Li
 // status, so the next fetch after a removal brings the new link; anyone else gets null, even if the state carried a
 // code. The raw code never goes to the browser next to the link. channel_key goes on to the screen as it came
 // (players-only-live-channel): room_lobby gives it to every player of the room, and the screen listens to the room's
-// emotes on the topic made of it, so the next fetch after a removal moves the screen to the new key. lang is screen
+// emotes on the topic made of it, so the next fetch after a removal moves the screen to the new key. So does removal
+// (removal-vote): room_lobby gives every player, the target too, the vote's target, its count of "Za" and how many
+// remove, and only this screen's own me_for; the screen works out from me whether it is the target. lang is screen
 // itself: a screen whose player has switched the language since it asked drops the answer (useRoomState).
 export function roomView(
   lobby: LobbyState,
@@ -656,6 +659,49 @@ export async function removePlayer(
     roomId,
   );
   return result.ok ? actionResult("remove_player", result.data, roomId) : result;
+}
+
+// "Za" in the vote to remove a guest (S-31, removal-vote): any player of the room, the host by the session (no token),
+// a guest, a co-host too, by the room's cookie, in the lobby and while the game is in play. With no vote running it
+// opens one over the guest with that nick, and opening is the caller's "Za"; with the vote over that guest running it
+// adds the caller's "Za"; with enough "Za" the guest is removed in the same move, as by remove_player. The host's nick,
+// a nick no guest of the room has and one removed already are player_unknown; the caller's own nick removal_self; a
+// vote over another guest running removal_busy; a guest on a pause removal_paused; a second "Za" removal_already_for.
+// The database answers { ok: true } and nothing else, whether or not anyone was removed: nothing about who gave "Za",
+// nor the count, which every screen gets with the next fetch of the room's state. The nick travels only in this POST's
+// body.
+export async function voteToRemove(
+  supabase: SupabaseClient,
+  roomId: string,
+  nick: string,
+  playerToken: string | null,
+): Promise<ActionResult> {
+  const result = await callRpc(
+    supabase,
+    "vote_to_remove",
+    { p_room_id: roomId, p_nick: nick, p_player_token: playerToken },
+    roomId,
+  );
+  return result.ok ? actionResult("vote_to_remove", result.data, roomId) : result;
+}
+
+// "Cofnij": the caller's "Za" in the vote over the guest with that nick taken back (S-31, decision 7), the caller as in
+// voteToRemove. With the last "Za" gone the vote ends without a removal, and its guest gets a pause. No vote over that
+// nick, or no "Za" of the caller's in it, is removal_not_for. { ok: true } and nothing else; the nick travels only in
+// this POST's body.
+export async function withdrawRemovalVote(
+  supabase: SupabaseClient,
+  roomId: string,
+  nick: string,
+  playerToken: string | null,
+): Promise<ActionResult> {
+  const result = await callRpc(
+    supabase,
+    "withdraw_removal_vote",
+    { p_room_id: roomId, p_nick: nick, p_player_token: playerToken },
+    roomId,
+  );
+  return result.ok ? actionResult("withdraw_removal_vote", result.data, roomId) : result;
 }
 
 // The host's role button (S-07): the host's session only, in the lobby and while the game is in play. nick is a guest's
