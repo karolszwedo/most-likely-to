@@ -141,9 +141,16 @@ test.describe("S-31 — the room votes a player out", () => {
     for (const screen of [page, pageA, pageC]) await expect(removalBar(screen, nickB)).toHaveCount(0);
     await expect(removalBar(pageB, null)).toHaveCount(0);
 
-    // Action: A opens a vote over C, and the host gives "Za" on the bar (decision 14: a leader votes there too).
+    // Action: A opens a vote over C, and once every screen shows its bar, the host gives "Za" on it (decision 14: a
+    // leader votes there too). Every screen first: a screen learns that a vote ended only from a state that still had
+    // it (removal-notice.ts, decision 13), and A's, just refused, may look again only after its limiter's gap
+    // (src/lib/live-sync/limiter.ts), so a "Za" pressed as soon as the host's bar showed could end the vote before A's
+    // screen ever saw it (CI, first run of this test).
     await openRemovalVote(pageA, nickC);
-    await expect(removalBar(page, nickC)).toContainText("Za: 1 z 2 potrzebnych", { timeout: ROUND_UPDATE_MS });
+    for (const screen of [page, pageA, pageB]) {
+      await expect(removalBar(screen, nickC)).toContainText("Za: 1 z 2 potrzebnych", { timeout: ROUND_UPDATE_MS });
+    }
+    await expect(removalBar(pageC, null)).toContainText("Za: 1 z 2 potrzebnych", { timeout: ROUND_UPDATE_MS });
     await removalBar(page, nickC)
       .getByRole("button", { name: `Za usunięciem: ${nickC}`, exact: true })
       .click();
