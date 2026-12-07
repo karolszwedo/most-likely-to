@@ -3,6 +3,7 @@ import { Check } from "lucide-react";
 import { SLICE_DOTS } from "@/components/room/chart-colors";
 import { CohostButton, type RoleSwitchPreview } from "@/components/room/CohostButton";
 import { ColorDotButton, ColorPalette, type ColorPicker } from "@/components/room/PlayerColorPicker";
+import { mayOpenRemoval, RemovalVoteButton, type RemovalEntryPreview } from "@/components/room/RemovalVoteButton";
 import { mayRemove, RemovePlayerButton, type RemovalPreview } from "@/components/room/RemovePlayerButton";
 import type { ActionOutcome } from "@/components/room/room-actions";
 import {
@@ -183,17 +184,22 @@ interface PlayerTilesProps {
   cohostHintId: string;
   onCohost: (nick: string, cohost: boolean) => Promise<ActionOutcome>;
   onRemove: (nick: string) => Promise<ActionOutcome>;
+  // A guest with no role opens a vote to remove a player (RemovalVoteButton, S-31).
+  onOpenRemoval: (nick: string) => Promise<ActionOutcome>;
   refreshes: number;
   roleSwitch?: RoleSwitchPreview;
   removal?: RemovalPreview;
+  removalEntry?: RemovalEntryPreview;
 }
 
 // "Gracze" as tiles, after the own vote and for a latecomer: every player with the dot of their stored colour (the own
 // dot is the button that changes it, S-18), the ✓ of who has voted (never on a latecomer let in during this question),
 // the roles under the nick ("współhost" only where the host's switch does not stand for it, "od następnego pytania" for
 // that latecomer), and a leader's buttons on a second line (Karol's pick A): the host's co-host switch and "✕", whose
-// name says "Usuń: <nick>". A tile takes both columns while it holds the own palette (TILE_STRETCH), the question
-// whether to remove its player or a refusal (TILE_STRETCH_BY_CONTENT); the tiles after it move down a row.
+// name says "Usuń: <nick>"; on the same line a guest with no role has the entry to a vote to remove the tile's player
+// (S-31, RemovalVoteButton). A tile takes both columns while it holds the own palette (TILE_STRETCH), the question
+// whether to remove its player or to open a vote over them, or a refusal (TILE_STRETCH_BY_CONTENT); the tiles after it
+// move down a row.
 export function PlayerTiles({
   view,
   eligible,
@@ -203,9 +209,11 @@ export function PlayerTiles({
   cohostHintId,
   onCohost,
   onRemove,
+  onOpenRemoval,
   refreshes,
   roleSwitch,
   removal,
+  removalEntry,
 }: PlayerTilesProps) {
   const t = useT();
   const isHost = view.role === "host";
@@ -219,6 +227,7 @@ export function PlayerTiles({
         // vote.
         const switchShown = isHost && !player.host;
         const removable = mayRemove(view, player);
+        const votable = mayOpenRemoval(view, player);
         const hasVoted = mayVote && voted.has(player.nick);
         const roles = roleLine([
           player.host && t.round.badges.host,
@@ -251,7 +260,7 @@ export function PlayerTiles({
               <NickWithRoles nick={player.nick} roles={roles} />
               {hasVoted && <VotedWords />}
             </div>
-            {(switchShown || removable) && (
+            {(switchShown || removable || votable) && (
               <div className={LEADER_LINE}>
                 {switchShown && (
                   <CohostButton
@@ -269,6 +278,14 @@ export function PlayerTiles({
                     refreshes={refreshes}
                     iconOnly
                     preview={removal}
+                  />
+                )}
+                {votable && (
+                  <RemovalVoteButton
+                    nick={player.nick}
+                    onOpen={onOpenRemoval}
+                    refreshes={refreshes}
+                    preview={removalEntry}
                   />
                 )}
               </div>

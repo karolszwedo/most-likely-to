@@ -52,7 +52,7 @@ export const roomErrors: Messages["roomErrors"] = {
     removal_busy: "There’s already a vote to remove another player. Wait until it ends.",
     removal_paused:
       "There was a vote to remove this player not long ago. A new one can be opened only at a later question.",
-    removal_already_for: "You’ve already voted to remove this player.",
-    removal_not_for: "You have no vote to remove this player to take back. The vote may have ended.",
+    removal_already_for: "Your “For” is already in.",
+    removal_not_for: "You have no “For” here to take back. The vote may have ended.",
   },
 };

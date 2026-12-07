@@ -119,6 +119,8 @@ Jedno słowo na pojęcie w całym angielskim słowniku (`src/lib/i18n/en/`, zasa
 | dolosowanie pytania, dobranie pytań | draw, add („5 more questions”)         | dwa różne ruchy, jak po polsku                                                                                             |
 | spóźniony, „Wpuść”, „Odrzuć”        | latecomer, “Let in”, “Decline”         | —                                                                                                                          |
 | usunięcie gracza, skasowanie gry    | remove, delete                         | —                                                                                                                          |
+| głosowanie nad usunięciem           | vote to remove                         | tytuł paska: „Vote to remove <nick>”; ikona przy nicku: „Vote to remove: <nick>”                                           |
+| głos „Za”, „Cofnij”                 | “For”, “Take back”                     | —                                                                                                                          |
 | „Koniec wieczoru”, „Zakończ grę”    | “End of the evening”, “End game”       | —                                                                                                                          |
 | lista własnych gier, historia gry   | “Your games”, “Game history”           | —                                                                                                                          |
 | emotka, emoji, czat, gif            | emote, emoji, chat, gif                | —                                                                                                                          |

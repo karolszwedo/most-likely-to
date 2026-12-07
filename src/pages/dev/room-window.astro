@@ -7,6 +7,8 @@ import type { LinkPreview } from "@/components/room/PlayerLink";
 import type { ProposalFormPreview } from "@/components/room/ProposalForm";
 import type { QuestionListPreview } from "@/components/room/QuestionList";
 import type { QuestionProposalsPreview } from "@/components/room/QuestionProposals";
+import type { RemovalBarPreview } from "@/components/room/RemovalVoteBar";
+import type { RemovalEntryPreview } from "@/components/room/RemovalVoteButton";
 import { ROOM_FRAME, ROOM_PAGE_CHAT, roomColumn } from "@/components/room/room-frame";
 import type { ChatPreview } from "@/components/room/RoomChat";
 import RoomScreen, { type EmotesPreview } from "@/components/room/RoomScreen";
@@ -15,6 +17,7 @@ import type { ResultView } from "@/lib/rooms/chart";
 import type { ChatGif, ChatMessage, ChatText } from "@/lib/rooms/chat";
 import type { GifResult } from "@/lib/rooms/gifs";
 import type { EmoteMessage } from "@/lib/rooms/emotes";
+import type { RemovalEnd } from "@/lib/rooms/removal-notice";
 import { htmlLang, messages } from "@/lib/i18n";
 import { roomErrorMessage } from "@/lib/rooms/errors";
 import type { ListQuestion, LobbyPlayer, OwnProposals, QuestionProposal, RoomView } from "@/lib/rooms/shared";
@@ -357,6 +360,12 @@ interface Sample {
   chat?: ChatPreview;
   // A gif search key (room-chat-gifs), so the chat has its button "GIF"; a preview never asks KLIPY with it.
   gifSearchKey?: string;
+  // A vote to remove a player (S-31): the bar's "Za" or "Cofnij" on its way or refused, the line after a vote ended,
+  // one entry asking or refused, and the card of players unfolded where the view has no list "Gracze".
+  removalBar?: RemovalBarPreview;
+  removalNotice?: RemovalEnd;
+  removalEntry?: RemovalEntryPreview;
+  removalPicker?: boolean;
 }
 
 // The room's chat (S-23): a message of almost 200 characters, a long link as plain text, nicks with an emoji and of 20
@@ -912,6 +921,32 @@ const SAMPLES: Record<string, Sample> = {
     initial: revealed(roundPlayers, fiveResults, 1, QUESTION, "guest"),
     refreshFailed: true,
   },
+  // S-31: a vote to remove Kuba on the reveal (five players, so 3 "Za" of the four others), its bar above the view
+  // (Karol's pick K1): the host gives "Za" there and has no entry to open one (decision 14); a guest with no role has
+  // the same bar and, at the view's end, the entry through the card of players (pick A2).
+  "removal-reveal-host": {
+    label: "Odsłona: host, pasek głosowania nad usunięciem Kuby (1 z 3, „Za”)",
+    initial: {
+      ...revealed(roundPlayers, fiveResults, 1, QUESTION),
+      removal: { vote: { nick: "Kuba", votes_for: 1, needed: 3, me_for: false }, paused: [] },
+    },
+  },
+  "removal-reveal-guest": {
+    label: "Odsłona: gość, pasek głosowania nad usunięciem Kuby (2 z 3, „Cofnij”), wejście na końcu",
+    initial: {
+      ...revealed(roundPlayers, fiveResults, 1, QUESTION, "guest"),
+      removal: { vote: { nick: "Kuba", votes_for: 2, needed: 3, me_for: true }, paused: [] },
+    },
+  },
+  "removal-reveal-guest-picker": {
+    label: "Odsłona: gość, koniec głosowania nad Kubą (zostaje) i karta graczy rozwinięta",
+    initial: {
+      ...revealed(roundPlayers, fiveResults, 1, QUESTION, "guest"),
+      removal: { vote: null, paused: [{ nick: "Kuba", free_from: 3 }] },
+    },
+    removalNotice: { kind: "stays", nick: "Kuba" },
+    removalPicker: true,
+  },
   // S-08: latecomers waiting above the host's view, in the order of asking.
   "vote-host-requests": {
     label: "Głosowanie: host po głosie, 2 prośby o wejście",
@@ -1373,6 +1408,10 @@ const sample = Object.hasOwn(SAMPLES, stateParam) ? SAMPLES[stateParam] : null;
               refreshFailed: sample.refreshFailed,
               link: sample.link,
               chat: sample.chat,
+              removalBar: sample.removalBar,
+              removalNotice: sample.removalNotice,
+              removalEntry: sample.removalEntry,
+              removalPicker: sample.removalPicker,
             }}
             lang={lang}
             client:load

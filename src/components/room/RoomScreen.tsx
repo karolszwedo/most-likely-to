@@ -10,6 +10,7 @@ import GameSummary from "@/components/room/GameSummary";
 import type { HostActionsPreview } from "@/components/room/HostActions";
 import JoinRequests from "@/components/room/JoinRequests";
 import { LiveBanner } from "@/components/room/LiveBanner";
+import { RemovalVoteBar, type RemovalBarPreview } from "@/components/room/RemovalVoteBar";
 import { mayRemove } from "@/components/room/RemovePlayerButton";
 import PlayerLink from "@/components/room/PlayerLink";
 import ProposalForm, { type ProposalFormPreview } from "@/components/room/ProposalForm";
@@ -26,13 +27,14 @@ import RoundVoting, { type VotingPreview } from "@/components/room/RoundVoting";
 import { useRoomState, type LivePreview, type RoomLiveConfig } from "@/components/room/useRoomState";
 import type { UiLang } from "@/lib/i18n";
 import { useScreenLang } from "@/lib/i18n/live-lang";
-import { I18nProvider, useLang, useT, useTextState } from "@/lib/i18n/react";
-import { announcement, announcementKey, roleAnnouncement, skipNotice } from "@/lib/rooms/announce";
+import { I18nProvider, useLang, useSpoken, useT, useTextState } from "@/lib/i18n/react";
+import { announcement, announcementKey, removalAnnouncement, roleAnnouncement, skipNotice } from "@/lib/rooms/announce";
 import type { SignedFields } from "@/lib/live-sync/signature";
 import { playerColors, type ResultView } from "@/lib/rooms/chart";
 import { appendChatMessage, keepPlayersChat, parseChatMessage, type ChatMessage } from "@/lib/rooms/chat";
 import { EMOTE_MAX_SHOWN, EMOTE_SHOW_MS, parseEmoteMessage, type EmoteMessage } from "@/lib/rooms/emotes";
 import { forgetMyVote } from "@/lib/rooms/my-vote";
+import { removalEnd, removalOpened, type RemovalEnd } from "@/lib/rooms/removal-notice";
 import {
   browserNickStorage,
   browserSessionStorage,
@@ -87,6 +89,10 @@ export interface ScreenPreview extends LivePreview, LobbyPreview, VotingPreview 
   // The room's chat (S-23): its messages, texts and gifs, the field typed in, resting or refused, below lg unfolded or
   // folded with new messages, and the gif search open in one of its states (room-chat-gifs).
   chat?: ChatPreview;
+  // The bar of a vote to remove a player (S-31): its "Za" or "Cofnij" on its way or refused; and the quiet line in its
+  // place as if that vote had just ended in the view shown.
+  removalBar?: RemovalBarPreview;
+  removalNotice?: RemovalEnd;
 }
 
 export interface EmotesPreview extends EmoteBarPreview {
@@ -312,6 +318,31 @@ function RoomContent({ roomId, initial, realtime, gifSearchKey, preview }: Props
     setRoleAnnounced(roleAnnouncement(shownLeader, view, lang));
   }
   const roleNotice = roleNews !== null && roleNews.key === key ? roleAnnouncement(roleNews.wasLeader, view, lang) : "";
+  // A vote to remove a player opened or ended between two refreshes (S-31; removal-notice.ts), apart from the key, as
+  // the role: the end is shown in the bar's place (RemovalVoteBar) until the view moves on or a newer end replaces it,
+  // and both are said in a live region of their own. Never on the first render (after a reload, or for a latecomer,
+  // nothing ended in front of them), but a preview may start with an end (removalNotice); never once the room is closed
+  // (the game's end takes every vote with it, and "Koniec wieczoru" says enough). A change of the count of "Za" alone is
+  // no news: the bar shows it.
+  const [removalSeen, setRemovalSeen] = useState(view);
+  const [removalNews, setRemovalNews] = useState<{ end: RemovalEnd; key: string } | null>(() =>
+    preview?.removalNotice ? { end: preview.removalNotice, key } : null,
+  );
+  const [removalSaid, setRemovalSaid] = useState<{ end: RemovalEnd | null; opened: string | null } | null>(null);
+  if (view !== removalSeen) {
+    setRemovalSeen(view);
+    const ended = removalEnd(removalSeen, view);
+    const opened = removalOpened(removalSeen, view);
+    if (view.status !== "closed" && (ended !== null || opened !== null)) {
+      if (ended !== null) setRemovalNews({ end: ended, key });
+      setRemovalSaid({ end: ended, opened });
+    }
+  }
+  const removalNotice =
+    removalNews !== null && removalNews.key === key && view.status !== "closed" ? removalNews.end : null;
+  // Put together while drawing, in the screen's language now: a switch of the language keeps the region quiet until
+  // the next news (useSpoken).
+  const removalSpoken = useSpoken(removalSaid === null ? "" : removalAnnouncement(removalSaid, view.me, lang));
   const contentRef = useRef<HTMLDivElement>(null);
   // The view's title, its first heading: where the focus goes after a move that replaced the view, and when the
   // player's own move took the pressed button away with nothing nearer left (focus.ts; JoinRequests and
@@ -329,6 +360,13 @@ function RoomContent({ roomId, initial, realtime, gifSearchKey, preview }: Props
   // The player's own vote from the press until the state shows it: the view it was cast in and the round's number.
   // Here and not in RoundVoting, which goes away with the view when the vote is the last one and reveals the round.
   const pendingVote = useRef<{ key: string; round: number } | null>(null);
+  // A guest's accepted opening of a vote to remove a player (S-31) until the state shows it: the nick and the view it
+  // was pressed in. The entry went away with the vote's target (mayOpenRemoval), so the focus goes to the new bar's
+  // title, not to its "Za" or "Cofnij", where a second Enter would take the own "Za" back at once. A refusal drops it.
+  const pendingOpening = useRef<{ nick: string; key: string } | null>(null);
+  // The bar's title and the notice of an ended vote (RemovalVoteBar), outside contentRef.
+  const removalTitleRef = useRef<HTMLParagraphElement>(null);
+  const removalNoticeRef = useRef<HTMLParagraphElement>(null);
   // What a screen reader hears after the leader's own removal; the link's change is said by PlayerLink.
   const [removedNotice, setRemovedNotice] = useTextState("");
   useEffect(() => {
@@ -372,6 +410,24 @@ function RoomContent({ roomId, initial, realtime, gifSearchKey, preview }: Props
     if (!shown) return;
     pendingVote.current = null;
     if (focusWasLost()) focusTitle();
+  }, [view, key, focusTitle]);
+  // After the player's own opening of a vote, once the state shows it (the vote over that nick, or the nick gone with a
+  // vote that settled at once): the pressed entry went away, so the focus goes to the bar's title, else the notice in
+  // its place, else the view's title. Only when the focus was lost with the entry; dropped when the view moved on
+  // before the state showed the vote.
+  useEffect(() => {
+    const opening = pendingOpening.current;
+    if (opening === null) return;
+    const opened = view.removal.vote?.nick === opening.nick;
+    const gone = !view.players.some((player) => player.nick === opening.nick);
+    if (!opened && !gone) {
+      if (opening.key !== key) pendingOpening.current = null;
+      return;
+    }
+    pendingOpening.current = null;
+    if (!focusWasLost()) return;
+    if (focusTarget(opened ? removalTitleRef.current : removalNoticeRef.current)) return;
+    focusTitle();
   }, [view, key, focusTitle]);
   // The nick the database took for this player (the host, a guest or a latecomer let in) becomes this browser's
   // remembered nick for the next join form and "Nowa gra" (S-14): only the nick, never a vote. Never from a preview.
@@ -461,6 +517,21 @@ function RoomContent({ roomId, initial, realtime, gifSearchKey, preview }: Props
     },
     [act, key],
   );
+  // A vote to remove a player (S-31): a guest with no role opens one from an entry by a nick, which counts as their own
+  // "Za"; on the bar every player but the target gives "Za" (the same move) or takes it back ("Cofnij"). The opening is
+  // noted before it is sent, as removal: the bell may bring the state with it before the answer.
+  const openRemoval = useCallback(
+    async (nick: string): Promise<ActionOutcome> => {
+      const opening = { nick, key };
+      pendingOpening.current = opening;
+      const outcome = await act("removal-vote", { nick });
+      if (!outcome.ok && pendingOpening.current === opening) pendingOpening.current = null;
+      return outcome;
+    },
+    [act, key],
+  );
+  const voteRemoval = useCallback((nick: string) => act("removal-vote", { nick }), [act]);
+  const withdrawRemoval = useCallback((nick: string) => act("removal-withdraw", { nick }), [act]);
   // The player's own colour from the palette on the list "Gracze" (S-18). Accepted, it becomes this browser's
   // remembered colour for the next game; a colour the game gave on the way in only when the player taps it in the
   // palette, which keeps it with no request (review of S-18, F4). Never from a preview.
@@ -514,6 +585,7 @@ function RoomContent({ roomId, initial, realtime, gifSearchKey, preview }: Props
         questionActions={questionActions}
         onCohost={setCohost}
         onRemove={remove}
+        onOpenRemoval={openRemoval}
         onColor={setColor}
         refreshes={refreshes}
         preview={preview}
@@ -526,12 +598,16 @@ function RoomContent({ roomId, initial, realtime, gifSearchKey, preview }: Props
         key={view.round.number}
         view={view}
         round={view.round}
+        idPrefix={idPrefix}
         titleAs={titleAs}
         refreshFailed={refreshFailed}
         onNext={next}
         onMore={more}
         onEnd={end}
+        onOpenRemoval={openRemoval}
+        refreshes={refreshes}
         hostPreview={preview?.host}
+        removalPreview={preview && { open: preview.removalPicker, entry: preview.removalEntry }}
       />
     );
   } else if (view.round.phase === "voting") {
@@ -551,6 +627,7 @@ function RoomContent({ roomId, initial, realtime, gifSearchKey, preview }: Props
         onEnd={end}
         onCohost={setCohost}
         onRemove={remove}
+        onOpenRemoval={openRemoval}
         onColor={setColor}
         refreshes={refreshes}
         layout={voteLayout}
@@ -575,8 +652,11 @@ function RoomContent({ roomId, initial, realtime, gifSearchKey, preview }: Props
         onMore={more}
         onEnd={end}
         onReact={react}
+        onOpenRemoval={openRemoval}
+        refreshes={refreshes}
         hostPreview={preview?.host}
         reactionPreview={preview?.reaction}
+        removalPreview={preview && { open: preview.removalPicker, entry: preview.removalEntry }}
       />
     );
   }
@@ -597,6 +677,10 @@ function RoomContent({ roomId, initial, realtime, gifSearchKey, preview }: Props
       <p aria-live="polite" className="sr-only">
         {roleNotice && roleAnnounced}
       </p>
+      {/* On the page from the start too: a vote to remove a player opened or ended (S-31). */}
+      <p aria-live="polite" className="sr-only">
+        {removalSpoken}
+      </p>
       {view.status !== "closed" && <LiveBanner broken={liveBroken} />}
       {roleNotice && (
         // Not a live region: the one above says it. The same words, for the eye, until the view moves on.
@@ -604,6 +688,23 @@ function RoomContent({ roomId, initial, realtime, gifSearchKey, preview }: Props
           {view.leader ? <ShieldCheck /> : <ShieldMinus />}
           <AlertTitle>{roleNotice}</AlertTitle>
         </Alert>
+      )}
+      {view.status !== "closed" && (
+        // Outside contentRef, near the role's notice: "Za" and "Cofnij" keep the view, so they are not a move that
+        // takes the focus to the view's title (S-31). The quiet line of an ended vote first, then a running one's bar.
+        <RemovalVoteBar
+          view={view}
+          notice={removalNotice}
+          viewKey={key}
+          idPrefix={idPrefix}
+          onVote={voteRemoval}
+          onWithdraw={withdrawRemoval}
+          refreshes={refreshes}
+          titleRef={removalTitleRef}
+          noticeRef={removalNoticeRef}
+          focusTitle={focusTitle}
+          preview={preview?.removalBar}
+        />
       )}
       {view.leader && view.status !== "closed" && (
         // Outside contentRef: answering a request keeps the view, so it is not a move that takes the focus to the view's

@@ -81,6 +81,7 @@ function serverHtml(): string {
       onCohost: ok,
       onColor: ok,
       onRemove: ok,
+      onOpenRemoval: ok,
       refreshes: 0,
       layout: DEFAULT_VOTE_LAYOUT,
       onLayout: () => undefined,

@@ -153,7 +153,12 @@ obok; tymczasowe warianty w `src/components/removal-gallery/` i oznaczone częś
 - 3 → **nowy wariant Karola, kółka**: pasek „głosowanie za usunięciem Kuby” z kółkami, jedno kółko to jeden potrzebny
   głos, każdy głos „Za” stawia ptaszek, z liczbą w rodzaju „2/3”. Kółka bez nicków i bez stałego miejsca gracza:
   ptaszki zapełniają się od lewej (twarda zasada anonimowości). Kształt paska (karta jak C1 czy jedna linia jak C2) do
-  wyboru na zrzutach z kółkami.
+  wyboru na zrzutach z kółkami. **Wybrany K1 (07.12.2026, rekomendacja)**: karta jak C1, pod tytułem kółka we własnej
+  linii i „2/3”, z prawej niebieskie „Za” albo „Cofnij”; kółka wyglądają jak wybór w kafelkach głosowania (pusty
+  pierścień, ptaszek na jasnoniebieskim kółku), pełne „Za: 2 z 3 potrzebnych” zostaje dla czytnika ekranu; przy wielu
+  kółkach łamią się na kolejne linie (galeria kółek:
+  `C:\Users\karol\AppData\Local\Temp\claude\s\522762757928\scratchpad\removal-circles\gallery.html`). Odrzucone: K2
+  (jedna linia), bo przy 6 i więcej kółkach i tak się łamie, a mała pigułka „Za” ginie obok kółek.
 - 4 → **D1**: „Trwa głosowanie nad twoim usunięciem”, bez przycisku.
 - 5 → **E2**: cichy kafelek na jedną linię w miejscu paska.
 - 6 → **F3**: wejścia zawsze zwyczajne; dotknięcie przy graczu na przerwie albo w trakcie innego głosowania daje

@@ -22,6 +22,13 @@ import {
   useColorPicker,
 } from "@/components/room/PlayerColorPicker";
 import { BUSY_BUTTON } from "@/components/room/QuestionField";
+import {
+  mayOpenRemoval,
+  opensRemoval,
+  RemovalVoteButton,
+  type RemovalEntriesPreview,
+} from "@/components/room/RemovalVoteButton";
+import { RemovalVotePicker } from "@/components/room/RemovalVotePicker";
 import { mayRemove, RemovePlayerButton, type RemovalPreview } from "@/components/room/RemovePlayerButton";
 import type { ActionOutcome } from "@/components/room/room-actions";
 import { RoundCounter } from "@/components/room/RoundCounter";
@@ -41,7 +48,7 @@ import type { VoteLayout } from "@/lib/vote-layout";
 type VotingRoundView = Extract<RoundView, { phase: "voting" }>;
 
 // /dev/room-states only: the starting state of this round's screen; the real page never sets it.
-export interface VotingPreview {
+export interface VotingPreview extends RemovalEntriesPreview {
   // Chosen, not sent yet: a nick, or null for "Wstrzymuję się".
   choice?: string | null;
   // "Zagłosuj" pressed with nothing chosen.
@@ -78,7 +85,10 @@ interface Props {
   onColor: (color: number) => Promise<ActionOutcome>;
   // A leader removes a guest (RemovePlayerButton), sent as the other moves.
   onRemove: (nick: string) => Promise<ActionOutcome>;
-  // How many refreshed states the screen has had (useRoomState), for CohostButton and RemovePlayerButton.
+  // A guest with no role opens a vote to remove a player (RemovalVoteButton, S-31), sent as the other moves.
+  onOpenRemoval: (nick: string) => Promise<ActionOutcome>;
+  // How many refreshed states the screen has had (useRoomState), for CohostButton, RemovePlayerButton and
+  // RemovalVoteButton.
   refreshes: number;
   // The look of the form's list and of "Gracze" this player picked with the toggle "Kafelki | Lista"
   // (src/lib/vote-layout.ts), and the pick of another: kept by RoomScreen, as this screen mounts anew with every
@@ -143,7 +153,9 @@ function PlayerBadges({
 // same tab (S-04, decision D1): only this tab's sessionStorage knows it (my-vote.ts), the server says only "Głos oddany".
 // Above the question, in every state of the round, "Pytanie N z T" (RoundCounter, game-length). The form's list and
 // "Gracze" are tiles in two columns (VotingTiles) or rows as before, as this player picked with the toggle "Kafelki |
-// Lista" over them (voting-two-columns), one pick for both.
+// Lista" over them (voting-two-columns), one pick for both. A guest with no role opens a vote to remove a player (S-31)
+// next to a nick in "Gracze", and before the own vote, with no such list, through the card of players at the view's end
+// (RemovalVotePicker).
 export default function RoundVoting({
   roomId,
   view,
@@ -158,6 +170,7 @@ export default function RoundVoting({
   onCohost,
   onColor,
   onRemove,
+  onOpenRemoval,
   refreshes,
   layout,
   onLayout,
@@ -178,6 +191,9 @@ export default function RoundVoting({
   const isHost = view.role === "host";
   // The host, or a guest with the co-host role (S-07): the leader's buttons.
   const leads = view.leader;
+  // A row with buttons at its end: a leader's ("Usuń", the host's switch) or a guest's with no role, whose rows hold
+  // the entry to a vote to remove a player (S-31).
+  const rowActions = leads || opensRemoval(view);
   // After a reload in another tab or browser only the database knows: "Głos oddany", without the choice.
   const hasVoted = myVote !== null || round.me_voted;
   // Whether this round's screen is still on the page. A vote's answer that comes after the view moved on (the bell
@@ -291,9 +307,11 @@ export default function RoundVoting({
         cohostHintId={cohostHintId}
         onCohost={onCohost}
         onRemove={onRemove}
+        onOpenRemoval={onOpenRemoval}
         refreshes={refreshes}
         roleSwitch={preview?.roleSwitch}
         removal={preview?.removal}
+        removalEntry={preview?.removalEntry}
       />
     ) : (
       <ul className={TILE_LIST} data-layout="list">
@@ -310,12 +328,12 @@ export default function RoundVoting({
               className={cn(
                 TILE,
                 PLAYER_ROW,
-                leads ? COHOST_ROW : "justify-between py-2.5",
+                rowActions ? COHOST_ROW : "justify-between py-2.5",
                 // The own row holds the palette of colours under the nick (S-18).
                 isMe && "flex-wrap",
               )}
             >
-              <span className={cn("flex min-w-0 items-center gap-x-2", leads && "mr-auto")}>
+              <span className={cn("flex min-w-0 items-center gap-x-2", rowActions && "mr-auto")}>
                 {/* The own dot is the button that changes the colour. Outside the nick's span, so a long nick wraps
                     next to its dot. */}
                 {isMe ? (
@@ -332,7 +350,7 @@ export default function RoundVoting({
                   {!mayVote && <span className="text-muted-foreground text-xs">{t.round.voting.fromNextQuestion}</span>}
                 </span>
               </span>
-              <span className={cn("flex shrink-0 flex-wrap justify-end gap-1.5", leads && "ml-auto")}>
+              <span className={cn("flex shrink-0 flex-wrap justify-end gap-1.5", rowActions && "ml-auto")}>
                 <PlayerBadges
                   player={player}
                   // In the host's view the switch stands in the badge's place; pressed, it looks the same.
@@ -356,6 +374,14 @@ export default function RoundVoting({
                   onRemove={onRemove}
                   refreshes={refreshes}
                   preview={preview?.removal}
+                />
+              )}
+              {mayOpenRemoval(view, player) && (
+                <RemovalVoteButton
+                  nick={player.nick}
+                  onOpen={onOpenRemoval}
+                  refreshes={refreshes}
+                  preview={preview?.removalEntry}
                 />
               )}
               {isMe && <ColorPalette picker={picker} />}
@@ -547,6 +573,18 @@ export default function RoundVoting({
       </div>
 
       {body}
+
+      {/* Before the own vote "Gracze" is not on the screen: the entry to a vote to remove a player is the card of
+          players at the view's end (Karol's pick A2), for a guest with no role only. */}
+      {canVote && !hasVoted && (
+        <RemovalVotePicker
+          view={view}
+          idPrefix={idPrefix}
+          onOpen={onOpenRemoval}
+          refreshes={refreshes}
+          preview={preview && { open: preview.removalPicker, entry: preview.removalEntry }}
+        />
+      )}
 
       {leads && (
         <HostActions

@@ -1,5 +1,6 @@
 import { ChartBarDecreasing, ChartPie, type LucideIcon } from "lucide-react";
 import { afterRoundActions, HostActions, type HostActionsPreview } from "@/components/room/HostActions";
+import { RemovalVotePicker, type RemovalPickerPreview } from "@/components/room/RemovalVotePicker";
 import QuestionReaction, { type QuestionReactionPreview, type Reaction } from "@/components/room/QuestionReaction";
 import type { ActionOutcome } from "@/components/room/room-actions";
 import { ResultPie, ResultTable } from "@/components/room/ResultTable";
@@ -33,8 +34,13 @@ interface Props {
   onEnd: () => Promise<ActionOutcome>;
   // A thumb on this question (QuestionReaction): every player's, never waited for by anyone.
   onReact: (reaction: Reaction, round: number) => Promise<ActionOutcome>;
+  // A guest with no role opens a vote to remove a player (RemovalVotePicker, S-31).
+  onOpenRemoval: (nick: string) => Promise<ActionOutcome>;
+  // How many refreshed states the screen has had (useRoomState), for RemovalVotePicker.
+  refreshes: number;
   hostPreview?: HostActionsPreview;
   reactionPreview?: QuestionReactionPreview;
+  removalPreview?: RemovalPickerPreview;
 }
 
 // The toggle's two views, in this order; their names are the dictionary's (t.round.reveal.views).
@@ -68,8 +74,11 @@ export default function RoundReveal({
   onMore,
   onEnd,
   onReact,
+  onOpenRemoval,
+  refreshes,
   hostPreview,
   reactionPreview,
+  removalPreview,
 }: Props) {
   const t = useT();
   const colors = playerColors(view.players);
@@ -136,6 +145,16 @@ export default function RoundReveal({
           </p>
         </div>
       </section>
+
+      {/* The reveal has no list "Gracze": a guest with no role opens a vote to remove a player through the card of
+          players at the view's end (S-31, Karol's pick A2). */}
+      <RemovalVotePicker
+        view={view}
+        idPrefix={idPrefix}
+        onOpen={onOpenRemoval}
+        refreshes={refreshes}
+        preview={removalPreview}
+      />
 
       {leads && (
         <HostActions

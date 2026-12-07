@@ -9,9 +9,11 @@ import {
   Send,
   Smile,
   Trash2,
+  Undo2,
   User,
   UserCheck,
   UserX,
+  Vote,
   type LucideIcon,
 } from "lucide-react";
 import { createElement } from "react";
@@ -44,6 +46,7 @@ import {
 } from "@/components/room/category-tiles";
 import { AdultPill } from "@/components/room/NewGameForm";
 import { BUSY_BUTTON } from "@/components/room/QuestionField";
+import { REMOVAL_BUSY, REMOVAL_ENTRY_ASKING, REMOVAL_ENTRY_SHAPE } from "@/components/room/RemovalVoteButton";
 import { CHOICE_LABEL, RADIO } from "@/components/room/RoundVoting";
 import {
   CHOICE_GRID_TILE,
@@ -200,6 +203,106 @@ const EMOJI_CELL_NO_DISABLED =
 const EMOJI_CELL_NO_ERROR = "komórka nie ma stanu błędu; za długą wiadomość pokazuje pole wiadomości po „Wyślij”.";
 const EMOJI_CELL_NO_EMPTY = `siatka ma zawsze ${String(CHAT_EMOJI.length)} emoji (CHAT_EMOJI).`;
 const EMOJI_CELL_NO_LOADING = "komórka niczego nie wysyła, tylko wstawia emoji do pola wiadomości.";
+
+// The buttons of a vote to remove a player (S-31, removal-vote; Karol's picks A2, B1, K1 and F3 of 2026-12-07): the
+// entry by a nick (an icon alone, its name for a screen reader), the question it turns into, the button that unfolds
+// the card of players where a view has no list, and the bar's "Za" and "Cofnij". Each with the classes its component
+// gives it (RemovalVoteButton, RemovalVotePicker, RemovalVoteBar). A refusal shows as the destructive alert under the
+// row or the bar (F3); a press on its way waits with aria-disabled and the spinner, never disabled.
+interface RemovalRow {
+  key: string;
+  heading: string;
+  where: string;
+  className: string;
+  // An icon alone: the name a screen reader hears; otherwise the button's words.
+  ariaLabel?: string;
+  text?: string;
+  Icon?: LucideIcon;
+  IconAfter?: LucideIcon;
+  // The icon of the entry and the spinner of its question are smaller than a button's, as in RemovalVoteButton.
+  iconClass?: string;
+  spinnerClass?: string;
+  expanded?: boolean;
+  error: { message: string | null } | { reason: string };
+  empty: string;
+  loading: { label: string } | { reason: string };
+}
+
+const REMOVAL_NICK = "Kasia 🎉";
+const REMOVAL_TEXTS = t.room.removalVote;
+const REMOVAL_ROWS: RemovalRow[] = [
+  {
+    key: "removal-entry",
+    heading: "Wejście do głosowania nad usunięciem",
+    where:
+      "Ikona przy nicku w „Graczach” (poczekalnia, głosowanie po głosie, „Kafelki” i „Lista”) i w karcie graczy, tylko u gościa bez roli (decyzja 14); nazwa „Głosowanie nad usunięciem: <nick>”",
+    className: cn(
+      buttonVariants({ variant: "outline", size: "sm" }),
+      REMOVAL_BUSY,
+      "text-muted-foreground",
+      REMOVAL_ENTRY_SHAPE,
+    ),
+    ariaLabel: REMOVAL_TEXTS.entryLabel(REMOVAL_NICK),
+    Icon: UserX,
+    iconClass: "size-3.5",
+    error: { message: roomErrorMessage("removal_paused", t) },
+    empty:
+      "przy hoście, przy sobie i przy celu trwającego głosowania wejścia nie ma wcale; bez nikogo, nad kim da się je otworzyć, nie ma też karty graczy.",
+    loading: { reason: "wejście samo niczego nie wysyła: pierwsze dotknięcie pyta (wiersz niżej), czeka pytanie." },
+  },
+  {
+    key: "removal-confirm",
+    heading: "Pytanie o otwarcie głosowania",
+    where:
+      "Wejście zamienione w pytanie „Otworzyć głosowanie nad usunięciem: <nick>?” z „Anuluj” obok, w linii pod wierszem; w kafelku na obie kolumny",
+    className: cn(buttonVariants({ variant: "destructive", size: "sm" }), REMOVAL_BUSY, REMOVAL_ENTRY_ASKING),
+    text: REMOVAL_TEXTS.confirm(REMOVAL_NICK),
+    spinnerClass: "size-3.5",
+    error: { reason: "odmowa zamyka pytanie: komunikat stoi pod wejściem (wiersz wyżej, „Błąd”)." },
+    empty: "pytanie zawsze ma nick gracza.",
+    loading: { label: REMOVAL_TEXTS.opening },
+  },
+  {
+    key: "removal-picker",
+    heading: "Karta graczy, zwinięta",
+    where:
+      "Na końcu odsłony, pominiętego ostatniego pytania i głosowania przed głosem, u gościa bez roli; rozwija kartę z wejściem przy każdym graczu (aria-expanded)",
+    className: buttonVariants({ variant: "outline", size: "sm" }),
+    text: REMOVAL_TEXTS.pickerButton,
+    Icon: Vote,
+    IconAfter: ChevronDown,
+    expanded: false,
+    error: { reason: "rozwinięcie nie pyta serwera; odmowę mówi wejście w karcie." },
+    empty: "bez nikogo, nad kim da się otworzyć głosowanie, guzika nie ma.",
+    loading: { reason: "rozwinięcie niczego nie wysyła." },
+  },
+  {
+    key: "removal-for",
+    heading: "„Za” na pasku",
+    where:
+      "Pasek głosowania nad usunięciem nad widokiem, u każdego gracza poza usuwanym, także u hosta i współhosta; nazwa „Za usunięciem: <nick>”",
+    className: cn(buttonVariants({ size: "sm" }), REMOVAL_BUSY),
+    ariaLabel: REMOVAL_TEXTS.forLabel("Kuba"),
+    text: REMOVAL_TEXTS.for,
+    Icon: UserX,
+    error: { message: roomErrorMessage("removal_already_for", t) },
+    empty: "bez trwającego głosowania nie ma paska ani guzika.",
+    loading: { label: REMOVAL_TEXTS.forSending },
+  },
+  {
+    key: "removal-undo",
+    heading: "„Cofnij” na pasku",
+    where: "Ten sam guzik paska, gdy mój „Za” jest oddany (wariant outline), z linią „Twój głos „Za” jest oddany.”",
+    className: cn(buttonVariants({ variant: "outline", size: "sm" }), REMOVAL_BUSY),
+    text: REMOVAL_TEXTS.undo,
+    Icon: Undo2,
+    error: { message: roomErrorMessage("removal_not_for", t) },
+    empty: "bez trwającego głosowania nie ma paska ani guzika.",
+    loading: { label: REMOVAL_TEXTS.undoSending },
+  },
+];
+const REMOVAL_NO_DISABLED =
+  "guziki głosowania nad usunięciem nigdy nie są zablokowane; gracz na przerwie lub inne trwające głosowanie dają odmowę pod wierszem (F3), a ruch w drodze czeka z aria-disabled (Ładowanie).";
 
 // A state's cells: one column on a phone; from 2xl a button's row is one line of seven, the wider controls stay four.
 const CELLS_NARROW = "grid gap-4 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7";
@@ -840,6 +943,93 @@ function gridTiles(cell: GridCell) {
             </div>
           </div>
         </section>
+
+        {REMOVAL_ROWS.map(
+          ({
+            key,
+            heading,
+            where,
+            className,
+            ariaLabel,
+            text,
+            Icon,
+            IconAfter,
+            iconClass,
+            spinnerClass,
+            expanded,
+            error,
+            empty,
+            loading,
+          }) => (
+            <section aria-labelledby={`${key}-heading`} class="flex flex-col gap-3">
+              <div class="flex flex-col gap-1">
+                <h3 id={`${key}-heading`} class:list={ROW_HEADING}>
+                  {heading}
+                </h3>
+                <p class:list={NOTE}>{where}</p>
+              </div>
+              <div class:list={CELLS_NARROW}>
+                {(["default", "hover", "focus"] as const).map((state) => (
+                  <div class:list={BUTTON_CELL} data-cell={`${key}:${state}`}>
+                    <p class:list={CAPTION}>
+                      {state === "default" ? "Domyślny" : state === "hover" ? "Najechanie" : "Fokus z klawiatury"}
+                    </p>
+                    <button
+                      type="button"
+                      id={state === "default" ? undefined : `${key}-${state}`}
+                      data-slot="button"
+                      aria-label={ariaLabel}
+                      aria-expanded={expanded === undefined ? undefined : expanded ? "true" : "false"}
+                      class:list={className}
+                    >
+                      {Icon && <Icon aria-hidden="true" class:list={iconClass} />}
+                      {text}
+                      {IconAfter && <IconAfter aria-hidden="true" />}
+                    </button>
+                  </div>
+                ))}
+                <div class:list={BUTTON_CELL} data-cell={`${key}:disabled`}>
+                  <p class:list={CAPTION}>Zablokowany</p>
+                  <p class:list={NOT_APPLICABLE}>Nie dotyczy: {REMOVAL_NO_DISABLED}</p>
+                </div>
+                <div class:list={CELL} data-cell={`${key}:error`}>
+                  <p class:list={CAPTION}>Błąd</p>
+                  {"message" in error ? (
+                    <>
+                      <button
+                        type="button"
+                        data-slot="button"
+                        aria-label={ariaLabel}
+                        class:list={[className, "self-end"]}
+                      >
+                        {Icon && <Icon aria-hidden="true" class:list={iconClass} />}
+                        {text}
+                      </button>
+                      <ServerError message={error.message} lang={lang} />
+                    </>
+                  ) : (
+                    <p class:list={NOT_APPLICABLE}>Nie dotyczy: {error.reason}</p>
+                  )}
+                </div>
+                <div class:list={BUTTON_CELL} data-cell={`${key}:empty`}>
+                  <p class:list={CAPTION}>Pusty</p>
+                  <p class:list={NOT_APPLICABLE}>Nie dotyczy: {empty}</p>
+                </div>
+                <div class:list={BUTTON_CELL} data-cell={`${key}:loading`}>
+                  <p class:list={CAPTION}>Ładowanie</p>
+                  {"label" in loading ? (
+                    <button type="button" aria-disabled="true" data-slot="button" class:list={className}>
+                      <Spinner aria-hidden="true" className={spinnerClass} />
+                      {loading.label}
+                    </button>
+                  ) : (
+                    <p class:list={NOT_APPLICABLE}>Nie dotyczy: {loading.reason}</p>
+                  )}
+                </div>
+              </div>
+            </section>
+          ),
+        )}
 
         <section aria-labelledby="lang-switch-heading" class="flex flex-col gap-3">
           <div class="flex flex-col gap-1">
