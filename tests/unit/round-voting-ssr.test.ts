@@ -50,6 +50,7 @@ const VIEW: RoomView = {
   own_proposals: { left: 3, waiting: 0 },
   question_count: 15,
   channel_key: "AAAAAAAAAAAAAAAAAAAAAA",
+  removal: { vote: null, paused: [] },
   lang: "pl",
   questionsLeft: null,
   moreQuestions: null,

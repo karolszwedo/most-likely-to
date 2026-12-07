@@ -871,9 +871,9 @@ zasady w `AGENTS.md`).
 
 #### Automated
 
-- [ ] 2.1 Bramka lokalna przechodzi: `npm run lint`, `npx astro check`, `npm test`, `npm run build`
+- [x] 2.1 Bramka lokalna przechodzi: `npm run lint`, `npx astro check`, `npm test`, `npm run build`
 - [ ] 2.2 CI na PR zielone, w tym `smoke` z nowymi krokami głosowania nad usunięciem
-- [ ] 2.3 `npm run build` nie zgłasza ostrzeżenia wranglera o nieznanym polu w `observability`
+- [x] 2.3 `npm run build` nie zgłasza ostrzeżenia wranglera o nieznanym polu w `observability`
 
 ### Phase 3: Ekrany
 

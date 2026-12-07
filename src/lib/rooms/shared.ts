@@ -127,6 +127,32 @@ export interface OwnProposals {
   waiting: number;
 }
 
+// The room's vote to remove a player as room_lobby names it (S-31, głosowanie nad usunięciem;
+// context/changes/removal-vote/plan.md, Faza 1 #1 and Faza 2 #4): the target's nick, a guest of the room; how many "Za"
+// it has so far (votes_for); how many "Za" remove the target (needed, more than half of the other players, from the
+// list of players as it is now, so at least 1); and whether this screen's own player has given "Za" (me_for, for its
+// "Cofnij"). The same for every player, the target too, but for me_for: a count, never who gave them.
+export interface RemovalVote {
+  nick: string;
+  votes_for: number;
+  needed: number;
+  me_for: boolean;
+}
+
+// A guest over whom no vote to remove may open yet (przerwa, decision 11), after a vote over them that ended without a
+// removal: the nick and the number of the question from which one may (free_from). Never who voted, nor who opened.
+export interface RemovalPause {
+  nick: string;
+  free_from: number;
+}
+
+// The vote running in the room, null with none (at most one at a time, decision 8), and the guests on a pause, in seat
+// order.
+export interface RoomRemoval {
+  vote: RemovalVote | null;
+  paused: RemovalPause[];
+}
+
 // What room_lobby returns: nicks in join order, no ids or hashes; a round only while a game is in play.
 // requests: the nicks of the latecomers waiting for a leader (the host or a co-host) to let them in, in the order of
 // asking; only a leader sees them, anyone else always gets [] (and so does a leader before the start and once the room
@@ -153,7 +179,9 @@ export interface OwnProposals {
 // context/archive/2026-11-14-players-only-live-channel/plan.md, Faza 1 #1), for every player in every status: the topic
 // of the room's emotes is made of it (playersTopicFor in src/lib/live-sync/shared.ts). Removing a player replaces it,
 // so every fetch carries the current one. It goes on to the screen, which listens to the emotes with it, and never into
-// a log line or an address of the game.
+// a log line or an address of the game. removal: the room's vote to remove a player and its pauses (removal-vote,
+// context/changes/removal-vote/plan.md, Faza 1 #1), for every player in every status, the target included; { vote:
+// null, paused: [] } once the room is closed. It goes on to the screen as it came.
 export interface LobbyState {
   status: RoomStatus;
   role: "host" | "guest";
@@ -166,6 +194,7 @@ export interface LobbyState {
   own_proposals: OwnProposals;
   question_count: number;
   channel_key: string;
+  removal: RoomRemoval;
   question_list: GameQuestionList | null;
   game_totals: GameTotals | null;
   leader_draw: LeaderDraw | null;
@@ -225,7 +254,8 @@ export interface GameSummary {
 // (<origin>/j/<code>) for a leader, the host or a co-host, in every status (S-09), so the next fetch after a removal
 // brings the new one; null for anyone who does not lead. Never link_token itself. proposals and own_proposals go to the
 // screen as room_lobby gave them (LobbyState): a proposal's text and its author's nick only to a leader. So does
-// channel_key, every player's: the screen listens to the room's emotes on the topic made of it.
+// channel_key, every player's: the screen listens to the room's emotes on the topic made of it. So does removal, every
+// player's (removal-vote): the screen works out from me whether its own player is the vote's target.
 export interface RoomView extends Omit<LobbyState, "question_list" | "game_totals" | "leader_draw" | "link_token"> {
   leader: boolean;
   round: RoundView | null;
@@ -435,6 +465,38 @@ function parseOwnProposals(value: unknown): ParseResult<OwnProposals> {
   return { ok: true, value: { left, waiting } };
 }
 
+// The room's vote to remove a player and its pauses, every player's. Copies only the contract's keys, as the round
+// does: a key the database might add by mistake (who gave "Za", who opened, the round it opened at) stays here. Every
+// nick is one of the room's players: the target and a guest on a pause are players of the room, and a nick off the list
+// would be a vote or a pause no screen can show. The count from 0 on, the threshold and a pause's question from 1 on:
+// whole numbers, as the database counts them.
+function parseRemoval(value: unknown, players: LobbyPlayer[]): ParseResult<RoomRemoval> {
+  if (!isRecord(value)) return fail("removal");
+  const isPlayer = (nick: unknown): nick is string =>
+    typeof nick === "string" && players.some((player) => player.nick === nick);
+  const { vote: rawVote, paused: rawPaused } = value;
+  let vote: RemovalVote | null = null;
+  if (rawVote !== null) {
+    if (!isRecord(rawVote)) return fail("removal.vote");
+    const { nick, votes_for: votesFor, needed, me_for: meFor } = rawVote;
+    if (!isPlayer(nick)) return fail("removal.vote.nick");
+    if (!isCount(votesFor)) return fail("removal.vote.votes_for");
+    if (!isPosition(needed)) return fail("removal.vote.needed");
+    if (typeof meFor !== "boolean") return fail("removal.vote.me_for");
+    vote = { nick, votes_for: votesFor, needed, me_for: meFor };
+  }
+  if (!Array.isArray(rawPaused)) return fail("removal.paused");
+  const paused: RemovalPause[] = [];
+  for (const entry of rawPaused as unknown[]) {
+    if (!isRecord(entry)) return fail("removal.paused");
+    const { nick, free_from: freeFrom } = entry;
+    if (!isPlayer(nick)) return fail("removal.paused.nick");
+    if (!isPosition(freeFrom)) return fail("removal.paused.free_from");
+    paused.push({ nick, free_from: freeFrom });
+  }
+  return { ok: true, value: { vote, paused } };
+}
+
 // The room's link code as create_room and remove_player make it: 16 random bytes in base64url, 22 characters (the
 // same pattern as LINK_TOKEN_PATTERN in src/lib/rooms/tokens.ts, which stays on the server).
 const LINK_CODE_PATTERN = /^[A-Za-z0-9_-]{22}$/;
@@ -456,7 +518,8 @@ type RoomState = Omit<LobbyState, "question_list" | "game_totals" | "leader_draw
 // What room_lobby and the Worker's view share: everything but the game's question list, the sums of its reveals, the
 // leader's draw and the link code, which only the Worker reads. A round only while a game is in play, and always one
 // then. The channel key is always there and always a key: every player of the room gets it, and a topic made of
-// anything else would hear no emote.
+// anything else would hear no emote. So is removal (removal-vote), every player's: without it a screen would not know
+// whether a vote to remove a player runs.
 function parseRoomState(value: Record<string, unknown>): ParseResult<RoomState> {
   const { status, role, me } = value;
   if (status !== "lobby" && status !== "playing" && status !== "closed") return fail("status");
@@ -478,6 +541,8 @@ function parseRoomState(value: Record<string, unknown>): ParseResult<RoomState> 
   if (!isCount(value.question_count)) return fail("question_count");
   const { channel_key: channelKey } = value;
   if (typeof channelKey !== "string" || !CHANNEL_KEY_PATTERN.test(channelKey)) return fail("channel_key");
+  const removal = parseRemoval(value.removal, players.value);
+  if (!removal.ok) return removal;
   const shared: Omit<RoomState, "round"> = {
     status,
     role,
@@ -489,6 +554,7 @@ function parseRoomState(value: Record<string, unknown>): ParseResult<RoomState> 
     own_proposals: ownProposals.value,
     question_count: value.question_count,
     channel_key: channelKey,
+    removal: removal.value,
   };
 
   const { round: rawRound } = value;
@@ -509,8 +575,9 @@ function parseRoomState(value: Record<string, unknown>): ParseResult<RoomState> 
 // link"; so is a player without cohost, or without color (before *_player_color_choice.sql), a state without
 // returning (before *_rejoin_after_refresh.sql), not read as "nobody asks to come back", a state without proposals
 // or own_proposals (before *_guest_question_proposals.sql), not read as "no proposal waits" or "all 3 left", a state
-// without question_count (before *_game_length.sql), not read as a game of 0 questions, and a state without
-// channel_key (before *_players_channel_key.sql), not read as a room with no emotes.
+// without question_count (before *_game_length.sql), not read as a game of 0 questions, a state without
+// channel_key (before *_players_channel_key.sql), not read as a room with no emotes, and a state without removal
+// (before *_removal_vote.sql), not read as a room with no vote to remove a player and no pause.
 export function parseLobbyState(value: unknown): ParseResult<LobbyState> {
   if (!isRecord(value)) return fail("root");
   const state = parseRoomState(value);
@@ -790,7 +857,8 @@ function parseMoreQuestions(value: unknown, questionsLeft: boolean | null): Pars
 // summary and the players' link. leader is always there, a Worker deployed before it is not read as "does not lead";
 // summary, linkUrl and moreQuestions are always there, null included, as questions is; so is channel_key, a key, from a
 // Worker on a database with *_players_channel_key.sql: a view without it is refused, not read as a room with no emotes;
-// and so is the language of every question's sentence and of the view itself (english-version), pl or en: a view
+// so is removal, from a Worker on a database with *_removal_vote.sql: a view without it is refused, not read as a room
+// with no vote to remove a player; and so is the language of every question's sentence and of the view itself (english-version), pl or en: a view
 // without one, from a Worker deployed before it, is refused, not read as Polish.
 export function parseRoomView(value: unknown): ParseResult<RoomView> {
   if (!isRecord(value)) return fail("root");

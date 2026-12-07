@@ -91,6 +91,9 @@ const LINK_URL = `https://most-likely-to.charlesonthewave.workers.dev/j/${LINK_T
 // The room's channel key (players-only-live-channel), in the real form (22 base64url characters), which every player's
 // view carries; a preview never listens on it.
 const CHANNEL_KEY = "Pk7sW2nQ9xLb4VmT8rYc-a";
+// removal-vote: no vote to remove a player and nobody on a pause, in every player's view, until Faza 3 gives the vote
+// its own previews (context/changes/removal-vote/plan.md).
+const NO_REMOVAL: RoomView["removal"] = { vote: null, paused: [] };
 // color: each player's stored colour (S-18), here the first free one on the way in, so the host 0 and then each guest
 // the next one, as before the players picked their own.
 const hostAlone: LobbyPlayer[] = [{ nick: "Ola", host: true, cohost: false, color: 0 }];
@@ -482,12 +485,13 @@ const HISTORY_STATES: { id: string; label: string; history: GameHistoryView }[] 
 // carries the room's channel key (players-only-live-channel).
 type Who = "host" | "cohost" | "guest";
 
-function seat(who: Who): Pick<RoomView, "role" | "leader" | "linkUrl" | "channel_key" | "lang"> {
+function seat(who: Who): Pick<RoomView, "role" | "leader" | "linkUrl" | "channel_key" | "removal" | "lang"> {
   return {
     role: who === "host" ? "host" : "guest",
     leader: who !== "guest",
     linkUrl: who === "guest" ? null : LINK_URL,
     channel_key: CHANNEL_KEY,
+    removal: NO_REMOVAL,
     lang: textLang,
   };
 }
@@ -1885,6 +1889,7 @@ const CHAT_STATES: ChatState[] = [
                 summary: null,
                 linkUrl: LINK_URL,
                 channel_key: CHANNEL_KEY,
+                removal: NO_REMOVAL,
                 lang: textLang,
               }}
               realtime={null}
@@ -1917,6 +1922,7 @@ const CHAT_STATES: ChatState[] = [
                 summary: null,
                 linkUrl: null,
                 channel_key: CHANNEL_KEY,
+                removal: NO_REMOVAL,
                 lang: textLang,
               }}
               realtime={null}

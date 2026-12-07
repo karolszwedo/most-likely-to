@@ -16,7 +16,7 @@
 // them as skipped: for production while it still runs a Worker without the list's routes, between
 // `npx supabase db push` and the merge (context/archive/2026-10-24-question-list-review/plan.md, Faza 2 #8). The game
 // itself always plays with no list, so "Zacznij grę" with no review is checked on every run. The removal of a player
-// (S-09) stands on that room and its guest, so SMOKE_LIST=0 skips it too.
+// (S-09) and the vote to remove a player (S-31) stand on that room and its guests, so SMOKE_LIST=0 skips them too.
 
 import { randomUUID } from "node:crypto";
 
@@ -534,8 +534,9 @@ const ONLY_ONE_PLAYER = /"players":\[\{[^{}]*\}\]/;
 const thisRoom = () => ({ status: 302, location: new RegExp(`^/r/${room.id}$`) });
 
 // A game's action (src/pages/api/rooms/[id]/start.ts, vote.ts, reveal.ts, next.ts, more.ts, skip.ts, end.ts, admit.ts,
-// reject.ts, cohost.ts, question-*.ts, emote.ts, chat.ts, color.ts, remove.ts, propose.ts, proposal-*.ts, delete.ts),
-// as JSON, the way the room screen sends it; in the main room unless roomId is given.
+// reject.ts, cohost.ts, question-*.ts, emote.ts, chat.ts, color.ts, remove.ts, removal-vote.ts, removal-withdraw.ts,
+// propose.ts, proposal-*.ts, delete.ts), as JSON, the way the room screen sends it; in the main room unless roomId is
+// given.
 function act(action, body, cookies, roomId = room.id) {
   return request(`/api/rooms/${roomId}/${action}`, { method: "POST", json: body, cookies, readBody: true });
 }
@@ -1044,8 +1045,19 @@ async function listRoomLink(cookies) {
   return { ...actual, body: linkInView(actual.body, listRoom.link) };
 }
 
-// Ela's view once Zosia is removed: Ela is still a player of the room, and Zosia is off the list of players.
+// Ela's view once Zosia is removed: Ela is still a player of the room, and Zosia is off the list of players, and off
+// the room's pauses too (removal-vote: her pause goes with her).
 const ELA_WITHOUT_ZOSIA = /^(?!.*"nick":"Zosia")(?=.*"me":"Ela")/;
+
+// The vote to remove Zosia in a view of the list's room's state (removal-vote, context/changes/removal-vote/plan.md,
+// Faza 2 #7): its target, one "Za" of the 2 needed (more than half of the other two players, the host and Ela), and
+// whether that view's player gave it (me_for). Any order of the keys, and exactly these four: as many commas as pairs
+// between them, as in requestAnswer.
+function removalVoteOverZosia(meFor) {
+  const parts = ['"nick":"Zosia"', '"votes_for":1', '"needed":2', `"me_for":${meFor}`];
+  const each = parts.map((part) => `(?=[^{}]*${part}[,}])`).join("");
+  return new RegExp(`"vote":\\{${each}[^{},]*(?:,[^{},]*){${parts.length - 1}}\\}`);
+}
 
 // What the host's and Ela's views of the list's room's state say of its channel key (players-only-live-channel), in
 // words, as linkInView says the link's, so nothing the script prints holds a key (on a failure it prints what it
@@ -1073,8 +1085,14 @@ async function listRoomChannelKeys(before = "") {
 // the same one (players-only-live-channel, context/archive/2026-11-14-players-only-live-channel/plan.md, Faza 2 #5).
 // The host removes Zosia: her own cookie opens the room's state no more, Ela's still does, with a new channel key, the
 // same as the host's; the old link is unknown, and the new link from the host's refreshed state opens the join form;
-// removing Zosia again is player_unknown. Skipped with SMOKE_LIST=0, together with the list's steps, whose room and
-// guest it stands on.
+// removing Zosia again is player_unknown. Before the host's removal, the vote to remove a player (S-31,
+// context/changes/removal-vote/plan.md, Faza 2 #7), by the guests' cookies alone: Ela opens a vote over Zosia, which
+// is her "Za", and her view says so; Zosia's view shows the same vote without a "Za" of hers; a second "Za" of Ela's
+// is removal_already_for, Zosia's "Za" over herself removal_self; Ela takes hers back, which ends the vote without a
+// removal and gives Zosia a pause, so a new vote over her is removal_paused. Then the host removes Zosia as before, and
+// her pause goes with her. Like the round's, the targets live only in the request bodies and the expected views: no
+// step's name says who gave "Za". Skipped with SMOKE_LIST=0, together with the list's steps, whose room and guest it
+// stands on.
 function removeSteps() {
   const remove = [
     [
@@ -1096,6 +1114,41 @@ function removeSteps() {
         return actual;
       },
       { status: 200, body: /^the same key$/ },
+    ],
+    [
+      "a guest opens a vote to remove Zosia",
+      () => act("removal-vote", { nick: "Zosia" }, elaJar, listRoom.id),
+      { status: 200, body: ACCEPTED },
+    ],
+    [
+      'the opener\'s room state shows the vote with its own "Za"',
+      () => lobby(listRoom.id, elaJar),
+      { status: 200, body: removalVoteOverZosia(true) },
+    ],
+    [
+      'Zosia\'s room state shows the vote over her, without a "Za" of hers',
+      () => lobby(listRoom.id, zosiaJar),
+      { status: 200, body: removalVoteOverZosia(false) },
+    ],
+    [
+      'a second "Za" of the same player is refused',
+      () => act("removal-vote", { nick: "Zosia" }, elaJar, listRoom.id),
+      { status: 409, body: /^\{"error":"removal_already_for"\}$/ },
+    ],
+    [
+      'a "Za" over oneself is refused',
+      () => act("removal-vote", { nick: "Zosia" }, zosiaJar, listRoom.id),
+      { status: 409, body: /^\{"error":"removal_self"\}$/ },
+    ],
+    [
+      'the opener takes the "Za" back',
+      () => act("removal-withdraw", { nick: "Zosia" }, elaJar, listRoom.id),
+      { status: 200, body: ACCEPTED },
+    ],
+    [
+      "a new vote over Zosia is refused during her pause",
+      () => act("removal-vote", { nick: "Zosia" }, elaJar, listRoom.id),
+      { status: 409, body: /^\{"error":"removal_paused"\}$/ },
     ],
     [
       "host removes Zosia",

@@ -23,6 +23,8 @@ const OTHER_QUESTION = "zjadłby pizzę z ananasem";
 const LINK_URL = "https://most-likely-to.charlesonthewave.workers.dev/j/Xq3vL9tR2mWb7KpZ0aYc_e";
 // players-only-live-channel: the room's channel key in every player's view, which nothing here announces.
 const CHANNEL_KEY = "Pk7sW2nQ9xLb4VmT8rYc-a";
+// removal-vote: no vote to remove a player and no pause, in every player's view; nothing here announces them.
+const NO_REMOVAL: RoomView["removal"] = { vote: null, paused: [] };
 
 function lobby(): RoomView {
   return {
@@ -43,6 +45,7 @@ function lobby(): RoomView {
     summary: null,
     linkUrl: LINK_URL,
     channel_key: CHANNEL_KEY,
+    removal: NO_REMOVAL,
     lang: "pl",
   };
 }
@@ -89,6 +92,7 @@ function voting(
     summary: null,
     linkUrl: options.role === "host" ? LINK_URL : null,
     channel_key: CHANNEL_KEY,
+    removal: NO_REMOVAL,
     lang: "pl",
   };
 }
@@ -126,6 +130,7 @@ function revealed(number: number): RoomView {
     summary: null,
     linkUrl: null,
     channel_key: CHANNEL_KEY,
+    removal: NO_REMOVAL,
     lang: "pl",
   };
 }
@@ -149,6 +154,7 @@ function skipped(number: number, role: "host" | "guest" = "guest"): RoomView {
     summary: null,
     linkUrl: role === "host" ? LINK_URL : null,
     channel_key: CHANNEL_KEY,
+    removal: NO_REMOVAL,
     lang: "pl",
   };
 }
@@ -172,6 +178,7 @@ function closed(role: "host" | "guest"): RoomView {
     summary: null,
     linkUrl: role === "host" ? LINK_URL : null,
     channel_key: CHANNEL_KEY,
+    removal: NO_REMOVAL,
     lang: "pl",
   };
 }

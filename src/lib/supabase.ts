@@ -29,6 +29,29 @@ export function createClient(requestHeaders: Headers, cookies: AstroCookies) {
   });
 }
 
+// A client that carries no session: it reads no cookie, so no one's account goes with its calls, and it writes none
+// back. null on the same terms as createClient. Only the routes of "Za" and "Cofnij" in a vote to remove a player
+// (removal-vote, src/pages/api/rooms/[id]/removal-vote.ts and removal-withdraw.ts) use it, for a guest known by the
+// room's cookie: the database knows the guest by the token, and a guest signed in to an account of their own would
+// otherwise leave that account in Supabase's gateway log next to the move (context/changes/removal-vote/plan.md,
+// Faza 2 #2; plan review, F1). The host votes by the session (decision 6), so with no cookie the routes take
+// createClient. With no session there is nothing to load or refresh, so nothing goes to Supabase Auth either.
+export function createSessionlessClient() {
+  if (!SUPABASE_URL || !isPublishableKey(SUPABASE_KEY)) {
+    return null;
+  }
+  return createServerClient(SUPABASE_URL, SUPABASE_KEY, {
+    cookies: {
+      getAll() {
+        return [];
+      },
+      setAll() {
+        // No session, so nothing to keep.
+      },
+    },
+  });
+}
+
 // URL and key for the browser, only for Realtime subscriptions (AGENTS.md). Anything but a publishable key gives null,
 // so a misconfigured secret key is never served.
 export function getPublicSupabaseConfig(): { supabaseUrl: string; supabaseKey: string } | null {

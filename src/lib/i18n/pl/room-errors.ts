@@ -74,5 +74,18 @@ export const roomErrors = {
     // The host's "Usuń" of a game still open (S-13): only an ended game can be deleted, so nobody plays in a room that
     // disappears.
     game_not_ended: "Tej gry nie da się usunąć, dopóki trwa. Najpierw ją zakończ.",
+    // The refusals of a player's "Za" and "Cofnij" in a vote to remove a player (S-31). Working words: the gallery of
+    // Faza 3 settles them (context/changes/removal-vote/plan.md, Faza 2 #5). A "Za" over a nick no guest of the room
+    // has, the host's included, is player_unknown. "Za" over the player's own nick (decision 2).
+    removal_self: "Nie możesz głosować za usunięciem samego siebie.",
+    // "Za" over another player while a vote over someone else runs (decision 8: one at a time).
+    removal_busy: "Trwa już głosowanie nad usunięciem innego gracza. Poczekaj, aż się skończy.",
+    // A vote over a player whose vote ended without a removal less than two questions ago (decision 11).
+    removal_paused:
+      "Nad usunięciem tego gracza niedawno głosowano. Nowe głosowanie da się otworzyć dopiero przy następnych pytaniach.",
+    // A second "Za" of the same player in the same vote (a double tap, a second screen).
+    removal_already_for: "Twój głos „Za” jest już oddany.",
+    // "Cofnij" with no "Za" of the player in a running vote over that nick: taken back already, or the vote ended.
+    removal_not_for: "Nie masz tu głosu „Za” do cofnięcia. Głosowanie mogło się już skończyć.",
   },
 };
