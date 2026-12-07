@@ -892,11 +892,11 @@ zasady w `AGENTS.md`).
 
 #### Automated
 
-- [ ] 4.1 `npx supabase migration list` pokazuje nową migrację lokalnie i zdalnie
+- [x] 4.1 `npx supabase migration list` pokazuje nową migrację lokalnie i zdalnie
 
 #### Manual
 
-- [ ] 4.2 Sesja przeklikuje na serwerze dev (baza produkcyjna po `db push`) otwarcie, „Za”, „Cofnij”, przerwę, usunięcie i oba warianty informacji o końcu w trzech kartach
+- [x] 4.2 Sesja przeklikuje na serwerze dev (baza produkcyjna po `db push`) otwarcie, „Za”, „Cofnij”, przerwę, usunięcie i oba warianty informacji o końcu w trzech kartach
 - [ ] 4.3 Karol scala PR
 - [ ] 4.4 Smoke na produkcji zielony (po scaleniu, jeden przebieg za zgodą Karola)
 - [ ] 4.5 Karol sprawdza w panelu Cloudflare jedną linię logu z przebiegu smoke: bez adresu IP i nagłówków żądania (gdy są, mały PR bez przechowywania logów przed pierwszą grą z ekipą)
