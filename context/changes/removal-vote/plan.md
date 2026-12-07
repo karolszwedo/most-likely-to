@@ -879,14 +879,14 @@ zasady w `AGENTS.md`).
 
 #### Automated
 
-- [x] 3.1 Bramka lokalna przechodzi: `npm run lint` (w tym `scripts/ui-literals.mjs` z nowymi plikami i `scripts/contrast.mjs`), `npx astro check`, `npm test`, `npm run build`
-- [ ] 3.2 CI na PR zielone, w `e2e` nowa `removal-vote.spec.ts` przechodzi, a e2e otwiera 43 gry na przebieg
-- [ ] 3.3 Próbny alarm e2e: tymczasowy commit zapala tylko przewidziane kroki; po `git revert` CI zielone
+- [x] 3.1 Bramka lokalna przechodzi: `npm run lint` (w tym `scripts/ui-literals.mjs` z nowymi plikami i `scripts/contrast.mjs`), `npx astro check`, `npm test`, `npm run build` — a02bcf2
+- [x] 3.2 CI na PR zielone, w `e2e` nowa `removal-vote.spec.ts` przechodzi, a e2e otwiera 43 gry na przebieg — 8850e99
+- [x] 3.3 Próbny alarm e2e: tymczasowy commit zapala tylko przewidziane kroki; po `git revert` CI zielone — 49421e7
 
 #### Manual
 
-- [x] 3.4 Karol wybiera warianty (gdzie otwiera się głosowanie, potwierdzenie, pasek, widok usuwanego, informacja o końcu, przerwa i odmowy) na zrzutach
-- [x] 3.5 Karol ocenia zrzuty gotowych stanów (głosujący, gracz bez głosu, cel, przerwa, oba końce, odmowa; poczekalnia, głosowanie i odsłona) na laptopie i telefonie, po polsku i po angielsku
+- [x] 3.4 Karol wybiera warianty (gdzie otwiera się głosowanie, potwierdzenie, pasek, widok usuwanego, informacja o końcu, przerwa i odmowy) na zrzutach — a02bcf2
+- [x] 3.5 Karol ocenia zrzuty gotowych stanów (głosujący, gracz bez głosu, cel, przerwa, oba końce, odmowa; poczekalnia, głosowanie i odsłona) na laptopie i telefonie, po polsku i po angielsku — a02bcf2
 
 ### Phase 4: Wdrożenie
 
