@@ -897,7 +897,7 @@ zasady w `AGENTS.md`).
 #### Manual
 
 - [x] 4.2 Sesja przeklikuje na serwerze dev (baza produkcyjna po `db push`) otwarcie, „Za”, „Cofnij”, przerwę, usunięcie i oba warianty informacji o końcu w trzech kartach
-- [ ] 4.3 Karol scala PR
-- [ ] 4.4 Smoke na produkcji zielony (po scaleniu, jeden przebieg za zgodą Karola)
-- [ ] 4.5 Karol sprawdza w panelu Cloudflare jedną linię logu z przebiegu smoke: bez adresu IP i nagłówków żądania (gdy są, mały PR bez przechowywania logów przed pierwszą grą z ekipą)
+- [x] 4.3 Karol scala PR
+- [x] 4.4 Smoke na produkcji zielony (po scaleniu, jeden przebieg za zgodą Karola)
+- [x] 4.5 Karol sprawdza w panelu Cloudflare jedną linię logu z przebiegu smoke: bez adresu IP i nagłówków żądania (gdy są, mały PR bez przechowywania logów przed pierwszą grą z ekipą)
 - [ ] 4.6 Karol z ekipą: ktoś otwiera głosowanie, pasek i „Za: n z m” widać u wszystkich, „Cofnij” działa, po usunięciu usunięty widzi „Usunięto cię z pokoju”, reszta informację o końcu, a nowy link z ekranu hosta wklejony na Discorda działa
